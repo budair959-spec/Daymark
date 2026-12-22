@@ -49,18 +49,63 @@ function fenster(ort, inhalt = '') {
 // ---------- Bewegung ----------
 // Sekunden für einmal hin und zurück (oder eine volle Runde)
 const TEMPO = { 'schwung': 1.9, 'marschieren': 1.5, 'koffer-trage': 1.35, 'bicycle-crunch': 2.4, 'dead-bug': 6.4, 'armkreisen': 3.2, 'ausfallschritt': 3.8, 'goblet-kniebeuge': 3.6, 'band-kniebeuge': 3.6 };
-const filme = new Map(); // zuletzt gezeigte Bildfolgen, höchstens drei im Speicher
+const filme = new Map(); // zuletzt gezeigte Bildfolgen, höchstens zwei im Speicher
+const naechstesBild = () => new Promise(requestAnimationFrame);
+
+// Aufbau einer Folge: n Hauptbilder, dazwischen je mal - 1 Zwischenbilder; bei 'wechsel' erst Seite A, dann Seite B
+function aufbau(eintrag) {
+  const [, , , , , n, lauf, mal = 1, dateien = 0] = eintrag, seiten = lauf === 'wechsel' ? 2 : 1, je = n / seiten;
+  const luecken = lauf === 'kreis' ? je : je - 1, lang = luecken * mal + (lauf === 'kreis' ? 0 : 1);
+  return { n, lauf, mal, dateien, lang, summe: lang * seiten, je, zwischen: luecken * seiten * (mal - 1), proSeite: luecken * (mal - 1) };
+}
+// Entpackt ein Blatt einmal und schneidet es in Einzelbilder, vier je Bildschirmbild, damit nichts stockt
+async function zerlege(f, src, anzahl, sp, platz) {
+  const datei = new Image(); datei.src = src; await datei.decode();
+  if (f.weg) return;
+  const blatt = await createImageBitmap(datei), w = blatt.width / sp, h = blatt.height / Math.ceil(anzahl / sp);
+  try {
+    for (let i = 0; i < anzahl && !f.weg; i++) {
+      const teil = await createImageBitmap(blatt, i % sp * w, Math.floor(i / sp) * h, w, h);
+      if (f.weg) teil.close(); else f.teile[platz(i)] = teil;
+      if (i % 4 === 3) await naechstesBild();
+    }
+  } finally { blatt.close(); }
+}
+async function ladeFilm(f, k, eintrag) {
+  const a = aufbau(eintrag), sp = eintrag[4], m = a.mal - 1;
+  await zerlege(f, `bilder/${k}.webp`, a.n, sp, i => Math.floor(i / a.je) * a.lang + i % a.je * a.mal);
+  if (f.weg) return;
+  f.schritt = a.mal; // läuft schon mit den Hauptbildern, die Zwischenbilder kommen nach
+  try {
+    for (let d = 0, vor = 0; d < a.dateien; d++) {
+      const anzahl = Math.floor(a.zwischen * (d + 1) / a.dateien) - vor, ab = vor;
+      await zerlege(f, `bilder/${k}-z${d + 1}.webp`, anzahl, sp, i => { const z = i + ab, g = z % a.proSeite; return Math.floor(z / a.proSeite) * a.lang + Math.floor(g / m) * a.mal + g % m + 1; });
+      if (f.weg) return;
+      vor += anzahl;
+    }
+    f.schritt = 1;
+  } catch { /* ohne Zwischenbilder weiter */ }
+}
 function film(id) {
   const k = wer() + '/' + id;
   let f = filme.get(k);
   if (f && !(f.fehler < Date.now())) { filme.delete(k); filme.set(k, f); return f; }
-  f = { blatt: null, still: null, fehler: Infinity };
-  const lade = (src, ziel) => { const i = new Image(); i.src = src; i.decode().then(() => { f[ziel] = i; }, () => { f.fehler = Date.now() + 4000; }); };
-  lade(standbild(id), 'still'); lade(`bilder/${k}.webp`, 'blatt');
+  if (f) verwirf(f);
+  f = { teile: [], schritt: 0, still: null, fehler: Infinity, weg: false };
+  const spaeter = () => { f.fehler = Date.now() + 4000; }, still = new Image();
+  still.src = standbild(id); still.decode().then(() => { f.still = still; }, spaeter);
+  ladeFilm(f, k, FILM[wer()][id]).catch(spaeter);
   filme.delete(k); filme.set(k, f);
-  if (filme.size > 3) filme.delete(filme.keys().next().value);
+  if (filme.size > 2) { const alt = filme.keys().next().value; verwirf(filme.get(alt)); filme.delete(alt); }
   return f;
 }
+// Nach längerer Pause im Hintergrund kann das Handy die Bilder verworfen haben: neu laden
+let versteckt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { versteckt = Date.now(); return; }
+  if (Date.now() - versteckt > 10000) { filme.forEach(verwirf); filme.clear(); }
+});
+function verwirf(f) { f.weg = true; f.schritt = 0; for (const t of f.teile) t?.close(); f.teile = []; }
 
 // Welches Bild zur Zeit t (Sekunden seit Beginn) dran ist, mit Nachkommastelle zum Überblenden
 function bildNr(id, n, lauf, t) {
@@ -82,20 +127,19 @@ const masse = new ResizeObserver(e => e.forEach(x => lege(x.target)));
 
 // Malt die Person auf ihre Zeichenfläche. zwei = nur Start und Ende im Wechsel (reduzierte Bewegung)
 function male(c, t, zwei) {
-  const id = c.dataset.id, w = wer(), f = film(id), [, , b, h, sp, n, lauf] = FILM[w][id], neu = w + id + (c.dataset.spiegel || '');
+  const id = c.dataset.id, w = wer(), f = film(id), [, , b, h] = FILM[w][id], neu = w + id + (c.dataset.spiegel || '');
   if (c.dataset.neu !== neu) {
     if (!c.dataset.neu) masse.observe(c.closest('.szene'));
     c.dataset.neu = neu; c.beginn = t; c.zuletzt = ''; c.width = b * 2; c.height = h * 2; lege(c.closest('.szene'));
   }
   const g = c.getContext('2d');
-  if (!f.blatt) { if (f.still && c.zuletzt !== 'still') { c.zuletzt = 'still'; g.clearRect(0, 0, c.width, c.height); g.drawImage(f.still, 0, 0, c.width, c.height); c.beginn = t; } return; }
-  const ende = lauf === 'wechsel' ? n / 2 - 1 : lauf === 'kreis' ? n / 2 : n - 1;
-  const x = zwei ? (Math.floor(t / 2) % 2 ? ende : 0) : bildNr(id, n, lauf, t - c.beginn), i = Math.floor(x) % n;
-  const k = Math.round(Math.max(0, Math.min(1, (x - Math.floor(x) - 0.5) * 1.8 + 0.5)) * 8) / 8; // kurz überblenden, sonst wirken schnelle Arme doppelt
-  if (c.zuletzt === i + '/' + k) return;
-  c.zuletzt = i + '/' + k;
-  const bb = f.blatt.naturalWidth / sp, bh = f.blatt.naturalHeight / Math.ceil(n / sp); // ein Einzelbild in der Datei
-  const bild = nr => g.drawImage(f.blatt, nr % sp * bb, Math.floor(nr / sp) * bh, bb, bh, 0, 0, c.width, c.height);
+  if (!f.schritt) { if (f.still && c.zuletzt !== 'still') { c.zuletzt = 'still'; g.clearRect(0, 0, c.width, c.height); g.drawImage(f.still, 0, 0, c.width, c.height); c.beginn = t; } return; }
+  const { lauf, lang, summe } = aufbau(FILM[w][id]), s = f.schritt, ende = lauf === 'kreis' ? summe / 2 : lang - 1;
+  const x = zwei ? (Math.floor(t / 2) % 2 ? ende : 0) : bildNr(id, summe, lauf, t - c.beginn), seite = lauf === 'wechsel' && x >= lang ? lang : 0, i = seite + Math.floor((x - seite) / s) * s;
+  const k = Math.round(Math.max(0, Math.min(1, ((x - i) / s - 0.5) * 1.8 + 0.5)) * 8) / 8; // kurz überblenden, sonst wirken schnelle Arme doppelt
+  if (c.zuletzt === i + '/' + k + '/' + s) return;
+  c.zuletzt = i + '/' + k + '/' + s;
+  const bild = nr => g.drawImage(f.teile[nr], 0, 0, c.width, c.height);
   g.globalCompositeOperation = 'copy'; g.globalAlpha = 1 - k; bild(i);
-  if (k) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = k; bild((i + 1) % n); }
+  if (k) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = k; bild((i + s) % summe); }
 }

@@ -16,7 +16,7 @@ Deutsche Fitness-App: Trainingsplan mit Timer für Kettlebell (Gym) und Widersta
 | `app/start.js` | Persönlicher Start: fünf Fragen, die den Plan einstellen |
 | `app/fortschritt.js` | Gewichtskurven, Rekorde und Wochenstände aus den Trainings |
 | `app/filme.js` | Lage und Aufbau jeder Bildfolge, automatisch erzeugt |
-| `app/bilder/` | Räume (Gym und Zuhause, je vier Tageszeiten) und Bildfolgen aller Übungen für Mann und Frau |
+| `app/bilder/` | Räume (Gym und Zuhause, je vier Tageszeiten) und Bildfolgen aller Übungen für Mann und Frau; `-z1`, `-z2` sind Zwischenbilder für flüssige Bewegung |
 | `app/gerichte.js` | Eigene Zeichnungen der Gerichte |
 | `app/ton.js` | Signaltöne und Ansage, im Browser erzeugt |
 | `app/speicher.js` | Speichern auf dem Gerät und, als Claude-Artifact, im eigenen Konto |

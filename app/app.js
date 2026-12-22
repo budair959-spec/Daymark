@@ -493,7 +493,6 @@ addEventListener('hashchange', () => geh(location.hash.slice(1)));
 let letzterZug = 0, lebenszeit = 0;
 function bewege(t) {
   requestAnimationFrame(bewege);
-  if (t - letzterZug < 30) return;
   if (!(L && player.open && !L.lauf)) lebenszeit += Math.min(t - letzterZug, 100) / 1000;
   letzterZug = t;
   const wo = player.open ? player : startEl.open ? startEl : sheet.open ? sheet : scrollY < innerHeight ? main : null;
