@@ -47,7 +47,7 @@ const UEBUNGEN = {
     schritte: ['Geh in den Vierfüßlerstand.', 'Ein Bandende liegt um den Fuß, das andere in der Hand gegenüber.', 'Streck diesen Arm und dieses Bein gleichzeitig aus.', 'Zieh Ellbogen und Knie langsam zurück.'],
     fehler: 'Die Hüfte kippt zur Seite. Streck dich nur so weit, wie du ruhig bleibst.', quelle: ['theSkimm', 'https://www.theskimm.com/fitness/exercises/resistance-band-exercises-beginners'] },
   'kickback': { name: 'Kickback im Stehen', ort: 'home', art: 'Beine', muskeln: 'Gesäß, hintere Oberschenkel', wdh: '12–15', band: 'Loop-Band über den Knöcheln', start: 0, seite: 1, partner: 'ausfallschritt',
-    schritte: ['Zieh das Loop-Band über beide Knöchel.', 'Halte dich an der Wand oder am Türrahmen fest.', 'Führ ein Bein gestreckt nach hinten.', 'Komm langsam zurück, das Band bleibt gespannt.'],
+    schritte: ['Zieh das Loop-Band über beide Knöchel.', 'Halte dich an einer Stuhllehne oder am Türrahmen fest.', 'Führ ein Bein gestreckt nach hinten.', 'Komm langsam zurück, das Band bleibt gespannt.'],
     fehler: 'Der Oberkörper schwingt mit. Mach die Bewegung kleiner.', quelle: ['Fitbook', 'https://www.fitbook.de/fitness/uebungen-widerstandsband-beine-und-po'] },
   'good-morning': { name: 'Good Morning mit Band', ort: 'home', art: 'Hüfte', muskeln: 'Hintere Oberschenkel, Gesäß, Rücken', wdh: '12–15', band: 'Langes Band', start: 0, partner: 'schwung',
     schritte: ['Stell dich auf das Band und leg es über die Schultern.', 'Beug die Knie leicht.', 'Schieb die Hüfte nach hinten und neig den geraden Oberkörper.', 'Streck die Hüfte, bis du wieder stehst.'],

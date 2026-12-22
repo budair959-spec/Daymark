@@ -28,14 +28,13 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))}
 svg{display:block}
 svg.i{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;width:22px;height:22px;flex:none}
 
-/* Szenen: Raum, Dunkelheit, Ring und Figur liegen übereinander */
+/* Szenen: Raum, Dunkelheit, Ring und Person liegen übereinander */
 .szene{position:absolute;inset:0;display:block;overflow:visible}
-.szene svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.szene>*{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.vorn canvas{position:absolute;max-width:none}
 .hero .vorn,.play .vorn{will-change:transform}
-.dimm{display:none;position:absolute;inset:-100vmax;background:var(--tief);opacity:0;transition:opacity .7s;pointer-events:none}
-.play .dimm{display:block}.ruhe .dimm{opacity:.62}
-.staub circle{animation:staub 9s linear infinite;opacity:0}
-@keyframes staub{0%{transform:translate(0,10px);opacity:0}30%{opacity:.7}100%{transform:translate(-14px,-46px);opacity:0}}
+.szene .dimm{display:none;inset:-100vmax;width:auto;height:auto;background:var(--tief);opacity:0;transition:opacity .7s;pointer-events:none}
+.play .szene .dimm{display:block}.ruhe .dimm{opacity:.62}
 .ring{transition:stroke-dasharray 1.1s cubic-bezier(.2,.8,.2,1)}#player .play .ring{transition:none}
 
 /* Knöpfe */
@@ -59,6 +58,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke
 .hero{position:relative;overflow:hidden;background:var(--wand);color:#fff;height:calc(100svh - 58px);min-height:560px;max-height:860px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:max(16px,env(safe-area-inset-top,0px)) 0 48px}
 .hero>*{position:relative;z-index:1}
 .hero .buehne{z-index:0}
+.hero::after{content:"";position:absolute;z-index:0;inset:0 0 50%;background:linear-gradient(color-mix(in srgb,var(--tief) 78%,transparent),color-mix(in srgb,var(--tief) 46%,transparent) 50%,#0000);pointer-events:none}
 .hero-kopf{display:grid;gap:10px;font-size:18px;font-weight:600;line-height:1.35;text-shadow:0 1px 10px color-mix(in srgb,var(--tief) 60%,transparent)}
 .hero-kopf .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;text-shadow:none}
 .datum{white-space:nowrap}
@@ -111,6 +111,12 @@ section.eng{padding-bottom:20px}
 .gitter{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:16px}
 .gitter .name{font-size:26px}.gitter .ueb-karte{border-radius:22px;aspect-ratio:3/4.5}.gitter .was{inset:auto 14px 13px}
 .opt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.werwahl{max-width:440px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.werwahl button{position:relative;overflow:hidden;border-radius:26px;aspect-ratio:1.12;background:radial-gradient(90% 90% at 50% 30%,color-mix(in srgb,var(--wand) 70%,var(--sonne)),var(--wand) 60%,var(--tief));color:#fff;isolation:isolate;box-shadow:inset 0 0 0 0 var(--sonne)}
+.werwahl svg{position:absolute;inset:14px 0 0;width:100%;height:100%}
+.werwahl b{position:absolute;left:12px;bottom:12px;padding:5px 16px;border-radius:18px;background:color-mix(in srgb,var(--tief) 80%,transparent);font-size:17px}
+.werwahl [aria-pressed=true]::after{content:"";position:absolute;inset:0;border-radius:inherit;border:5px solid var(--sonne)}
+.werwahl [aria-pressed=true] b{background:var(--sonne);color:var(--auf-sonne)}
 .opt:last-child{border:0}.opt>.sm{flex:1 1 180px}
 .opt select{min-height:44px;border-radius:22px;border:0;background:var(--soft);padding:0 14px;font-weight:700}
 .schalter{width:60px;height:36px;border-radius:18px;background:var(--line);position:relative;outline-offset:4px;transition:background-color var(--flink)}
@@ -161,7 +167,7 @@ dialog::backdrop{background:color-mix(in srgb,var(--tief,#1d060a) 74%,transparen
 #sheet .bilder{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #sheet figure{position:relative;aspect-ratio:1;border-radius:22px;overflow:hidden;background:var(--wand)}
 #sheet figure .szene{overflow:hidden}
-#sheet figcaption{position:absolute;left:10px;bottom:10px;padding:3px 13px;border-radius:16px;background:color-mix(in srgb,var(--tief) 80%,transparent);color:#fff;font-weight:700;font-size:16px}
+#sheet figcaption{position:absolute;left:10px;top:10px;padding:3px 13px;border-radius:16px;background:color-mix(in srgb,var(--tief) 80%,transparent);color:#fff;font-weight:700;font-size:16px}
 ol.schritte{padding:0;list-style:none;counter-reset:s;display:grid;gap:14px}
 ol.schritte li{counter-increment:s;display:grid;grid-template-columns:36px 1fr;gap:12px}
 ol.schritte li::before{content:counter(s);font:850 40px/.8 var(--schlag);color:var(--akz);text-align:center}
@@ -207,7 +213,7 @@ form.neu input{min-height:48px;border-radius:24px;border:2px solid var(--line);b
 .feier{display:grid;justify-items:center;text-align:center;gap:8px;padding:34px 20px 58px;font-size:19px;font-weight:650;overflow:hidden}
 .feier h1{font-size:clamp(76px,25vw,130px);animation:auf .5s .35s cubic-bezier(.2,.8,.2,1) backwards}
 .rundbox{position:relative;width:min(62vw,270px)}
-.haken{transform-origin:150px 68px;animation:plopp var(--froh) .35s backwards}
+.haken{transform-origin:195px 290px;animation:plopp var(--froh) .35s backwards}
 .haken path{stroke-dasharray:100;animation:strich .3s .62s backwards}
 @keyframes plopp{from{transform:scale(0)}}
 @keyframes strich{from{stroke-dashoffset:100}}
@@ -221,7 +227,7 @@ form.neu input{min-height:48px;border-radius:24px;border:2px solid var(--line);b
 #toast.an{opacity:1;transform:translate(-50%,0)}
 
 /* Einstieg, einmal beim Öffnen */
-.auftritt .hero .fenster{transform-origin:150px 68px;animation:oeffnen .8s cubic-bezier(.2,.8,.2,1) backwards}
+.auftritt .hero .fenster{transform-origin:195px 290px;animation:oeffnen .8s cubic-bezier(.2,.8,.2,1) backwards}
 .auftritt .hero .vorn{animation:da .5s .35s backwards}
 .auftritt .hero h1,.auftritt .band h1{animation:auf .55s .12s cubic-bezier(.2,.8,.2,1) backwards}
 .auftritt .hero-tu{animation:auf .5s .45s cubic-bezier(.2,.8,.2,1) backwards}
@@ -249,4 +255,4 @@ h1,.band h1{font-size:112px}
 .stand{grid-template-columns:1fr auto;align-items:center}.ringbox{width:280px}}
 @media(max-width:374px){.hero-kopf{font-size:17px}.seg.glas:not(.breit) button{padding:0 14px}.hero-tu .btn{padding:0 14px;font-size:16px}.hero-tu .btn.zwei{padding:0 13px;font-size:15px}}
 @media(max-height:680px){.pname{min-height:0}.pname p{font-size:15px}.uhr{font-size:84px}.steuer .btn{min-height:54px}.steuer .ico{width:54px;height:54px}.steuer{grid-template-columns:54px 1fr 54px}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.staub{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

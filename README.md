@@ -11,8 +11,9 @@ Deutsche Fitness-App: Trainingsplan mit Timer für Kettlebell (Gym) und Widersta
 | Datei | Inhalt |
 | --- | --- |
 | `app/daten.js` | Übungen, Trainings A und B, Rezepte, Nährwerte |
-| `app/figuren.js` | Eigene Übungszeichnungen, aus Posen berechnet |
-| `app/szene.js` | Räume mit rundem Fenster, Himmel nach Uhrzeit, Fortschrittsring |
+| `app/szene.js` | Räume, Personen und Fortschrittsring: zeigt die vorab in 3D berechneten Bilder |
+| `app/filme.js` | Lage und Aufbau jeder Bildfolge, automatisch erzeugt |
+| `app/bilder/` | Räume (Gym und Zuhause, je vier Tageszeiten) und Bildfolgen aller Übungen für Mann und Frau |
 | `app/gerichte.js` | Eigene Zeichnungen der Gerichte |
 | `app/ton.js` | Signaltöne und Ansage, im Browser erzeugt |
 | `app/speicher.js` | Speichern auf dem Gerät und, als Claude-Artifact, im eigenen Konto |
@@ -23,3 +24,4 @@ Deutsche Fitness-App: Trainingsplan mit Timer für Kettlebell (Gym) und Widersta
 
 - Nährwerte sind aus Durchschnittswerten berechnet und gerundet.
 - Die Übungstexte sind eigene Zusammenfassungen. Vor einer Veröffentlichung sollte ein Trainer sie prüfen.
+- Die 3D-Personen stammen aus Microsoft Rocketbox (MIT-Lizenz, siehe `app/LIZENZ-ROCKETBOX.txt`). Bewegungen, Geräte und Räume sind eigene Arbeit, berechnet mit Blender.

@@ -88,7 +88,7 @@ let ansicht = 'heute', filter = { mahl: 'f', schnell: false, togo: false, da: []
 const segOrt = (ort, tu, cls = '') => `<div class="seg ${cls}" role="group" aria-label="Ort">${['gym', 'home'].map(o => `<button data-do="${tu}" data-v="${o}" aria-pressed="${ort === o}">${ORT[o]}</button>`).join('')}</div>`;
 const uebKarte = (id, ort, zusatz = '', zeit) => {
   const u = UEBUNGEN[id];
-  return `<button class="ueb-karte" data-ort="${ort}" data-do="uebung" data-id="${id}">${szene(ort, id, 1, { klein: 1, zeit, par: 'xMidYMax slice' })}<span class="was"><b class="name">${u.name}</b><span class="sm">${u.art}${zusatz ? ', ' + zusatz : ''}</span></span></button>`;
+  return `<button class="ueb-karte" data-ort="${ort}" data-do="uebung" data-id="${id}">${szene(ort, id, { ende: 1, zeit })}<span class="was"><b class="name">${u.name}</b><span class="sm">${u.art}${zusatz ? ', ' + zusatz : ''}</span></span></button>`;
 };
 
 const ANSICHT = {
@@ -102,7 +102,7 @@ const ANSICHT = {
         <h1>${MUSTER[dran()]}</h1>
         <p>${ids.length} Übungen, etwa ${minuten(voll)} Minuten.<br>${fertig ? 'Heute schon trainiert. Stark!' : geplant ? 'Heute ist Trainingstag.' : 'Heute ist frei. Du kannst trotzdem trainieren.'}</p>
       </div>
-      <div class="buehne">${szene(h.ort, ids[0], 0, { leben: 1 })}</div>
+      <div class="buehne">${szene(h.ort, ids[0], { leben: 1, box: 'heute' })}</div>
       <div class="hero-tu in">${offen ? '<button class="btn glanz" data-do="fortsetzen">Weitermachen</button><button class="btn zwei" data-do="start">Neu starten</button>' : `<button class="btn glanz" data-do="start">Training starten</button><button class="btn zwei" data-do="kurz">Kurz, ${minuten(ablauf(kurzIds(ids), true))} Min.</button>`}</div>
     </div>
     <div class="blatt">
@@ -125,7 +125,9 @@ const ANSICHT = {
       <div class="opt"><label for="opt-pause"><b>Pause zwischen den Sätzen</b></label>${wahl('pause', [20, 30, 45, 60, 90, 120], 'Sek.')}</div>
       ${an('ton', 'Signaltöne')}${KANN_SPRECHEN ? an('stimme', 'Übungen ansagen') : ''}
       <div class="opt"><span class="sm mut">Kein Ton zu hören? Prüfe am Handy den Lautlos-Schalter und die Lautstärke.</span><button class="btn leise klein" data-do="tontest">Ton testen</button></div></section>
-    <section><div class="kopf"><h2>Alle Übungen</h2>${segOrt(bibliothek, 'bib', 'hell')}</div><div class="gitter">${Object.entries(UEBUNGEN).filter(([, u]) => u.ort === bibliothek).map(([id], i) => uebKarte(id, bibliothek, '', ['tag', 'abend', 'morgen'][i % 3])).join('')}</div></section></div>`;
+    <section><h2>Wer zeigt die Übungen?</h2><div class="werwahl" role="group" aria-label="Wer zeigt die Übungen?">${[['mann', 'Mann'], ['frau', 'Frau']].map(([v, n]) => `<button data-do="wer" data-v="${v}" aria-pressed="${wer() === v}"><svg viewBox="${v === 'mann' ? '138 176 112 100' : '136 190 112 100'}" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${(([x, y, b, h]) => `<image href="${standbild('hueftbeuge', false, v)}" x="${x}" y="${y}" width="${b}" height="${h}"/>`)(FILM[v].hueftbeuge)}</svg><b>${n}</b></button>`).join('')}</div></section>
+    <section><div class="kopf"><h2>Alle Übungen</h2>${segOrt(bibliothek, 'bib', 'hell')}</div><div class="gitter">${Object.entries(UEBUNGEN).filter(([, u]) => u.ort === bibliothek).map(([id], i) => uebKarte(id, bibliothek, '', ['tag', 'abend', 'morgen'][i % 3])).join('')}</div>
+    <p class="sm mut" style="padding-top:16px">Die 3D-Personen stammen aus <a href="LIZENZ-ROCKETBOX.txt" target="_blank" rel="noopener">Microsoft Rocketbox</a> (MIT-Lizenz). Die Bewegungen sind für diese App gebaut.</p></section></div>`;
   },
 
   rezepte() {
@@ -166,7 +168,7 @@ nav.innerHTML = '<span class="marke"></span>' + SEITEN.map(([v, n]) => `<button 
 function zeichne() {
   const y = scrollY, x = $('#reihe')?.scrollLeft || 0, ort = heute().ort;
   document.body.dataset.ort = ort; document.body.dataset.seite = ansicht;
-  $('meta[name=theme-color]').content = RAUM[ort].dunkel;
+  $('meta[name=theme-color]').content = TIEF[ort];
   main.innerHTML = ANSICHT[ansicht]();
   nav.style.setProperty('--i', SEITEN.findIndex(s => s[0] === ansicht));
   nav.querySelectorAll('button').forEach(b => b.dataset.v === ansicht ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
@@ -204,8 +206,8 @@ function zeigeSheet(html, ort) {
 }
 function uebungSheet(id) {
   const u = UEBUNGEN[id];
-  const bild = (k, wort) => `<figure>${szene(u.ort, id, k, { klein: 1, par: 'xMidYMid slice' })}<figcaption>${wort}</figcaption></figure>`;
-  zeigeSheet(`<div class="buehne">${szene(u.ort, id, 0, { leben: 1, box: '0 -30 300 262' })}</div><div class="txt">
+  const bild = (ende, wort) => `<figure>${szene(u.ort, id, { ende })}<figcaption>${wort}</figcaption></figure>`;
+  zeigeSheet(`<div class="buehne">${szene(u.ort, id, { leben: 1, box: 'detail' })}</div><div class="txt">
     <div><h2>${u.name}</h2><p class="mut">${u.muskeln}</p></div>
     <p><b>3 Sätze mit ${u.wdh}${/Sek|Seite/.test(u.wdh) ? '' : ' Wiederholungen'}${u.seite && !/Seite/.test(u.wdh) ? ' je Seite' : ''}</b>${u.band ? '<br>' + u.band : ''}</p>
     ${stepper(id) ? `<div class="row"><span>${u.ort === 'gym' ? 'Dein Gewicht' : 'Dein Band'}</span>${stepper(id)}</div>` : ''}
@@ -253,7 +255,7 @@ function oeffne() {
   player.innerHTML = `<div class="play">
     <div class="ptop"><button class="ico" data-do="beenden" aria-label="Training beenden">${ico('zu')}</button><b></b><button class="ico" data-do="stumm"></button></div>
     <div class="bahn" aria-hidden="true">${bahn().map(() => '<i><b></b></i>').join('')}</div>
-    <div class="buehne">${szene(L.ort, L.p[L.i].id, 0, { leben: 1, ring: 1, box: '0 -64 300 300' })}</div>
+    <div class="buehne">${szene(L.ort, L.p[L.i].id, { leben: 1, ring: 1, box: 'training' })}</div>
     <div class="pname"><h2></h2><p id="tipp"></p></div>
     <div class="uhr" id="uhr" role="timer"></div><div class="pinfo"></div>
     <div class="steuer"><button class="ico" data-do="vor" data-r="-1" aria-label="Zurück">${ico('zurueck')}</button><button class="btn" id="haupt"></button><button class="ico" data-do="vor" data-r="1" aria-label="Überspringen">${ico('weiter')}</button></div></div>`;
@@ -299,15 +301,23 @@ function phase(neu) {
   q('.pinfo').innerHTML = x.typ === 'pause' ? stepper(x.id) + '<button class="btn zwei klein" data-do="mehr">+15 Sek.</button>'
     : x.typ === 'arbeit' ? `<span>${x.dauer ? gewichtText(x.id) || u.muskeln : 'Ziel: ' + u.wdh + (u.seite && !/Seite/.test(u.wdh) ? ' je Seite' : '')}</span>`
     : x.typ === 'bereit' ? (S.ton ? '<span>Kein Ton? Prüfe den Lautlos-Schalter.</span>' : '') : `<span>${u.text || ''}</span>`;
-  const fig = q('.figur');
-  if (fig.dataset.fig !== x.id) {
-    fig.dataset.fig = x.id; fig.innerHTML = drawFigure(x.id, 0); q('.szene').setAttribute('aria-label', u.name);
+  const c = q('canvas');
+  if (c.dataset.id !== x.id) {
+    c.dataset.id = x.id; q('.szene').setAttribute('aria-label', u.name);
     q('h2').textContent = u.name; huepf(q('.szene .vorn'), { opacity: 0, transform: 'translateX(28px)' }); huepf(q('h2'), { opacity: 0, transform: 'translateY(14px)' });
   }
+  spiegeln();
+  const naechste = L.p.slice(L.i).find(p => p.id !== x.id);
+  if (naechste) film(naechste.id); // Bilder der nächsten Übung schon laden
   q('h2').textContent = u.name; q('#tipp').textContent = tipp(x, u);
   const h = q('#haupt');
   h.dataset.do = x.dauer ? 'stopp' : 'satz'; h.textContent = x.dauer ? (L.lauf ? 'Pause' : 'Weiter') : 'Satz fertig';
   uhr();
+}
+// Bei Übungen je Seite zeigt die Person in der zweiten Hälfte die andere Seite
+function spiegeln() {
+  const x = L.p[L.i];
+  player.querySelector('canvas').dataset.spiegel = x.typ === 'arbeit' && L.halb ? '1' : '';
 }
 function tipp(x, u) {
   if (x.typ === 'warm' || x.typ === 'bereit') return '';
@@ -335,7 +345,7 @@ function tick() {
   if (!x.dauer) return;
   L.rest -= dt;
   if (x.typ === 'arbeit' && UEBUNGEN[x.id].seite && !L.halb && L.rest <= x.dauer / 2) {
-    L.halb = true; klang('seite'); sag('Seite wechseln'); $('#tipp').textContent = tipp(x, UEBUNGEN[x.id]); huepf($('#tipp'));
+    L.halb = true; spiegeln(); klang('seite'); sag('Seite wechseln'); $('#tipp').textContent = tipp(x, UEBUNGEN[x.id]); huepf($('#tipp'));
   }
   if (L.rest <= 0) { if (x.typ === 'arbeit') L.geschafft[x.id] = (L.geschafft[x.id] || 0) + 1; return wechsle(1); }
   const s = Math.ceil(L.rest);
@@ -356,7 +366,7 @@ function fertig() {
   player.classList.remove('ruhe');
   klang('fertig'); sag('Geschafft');
   const funken = ruhig.matches ? '' : Array.from({ length: 22 }, (_, i) => `<i style="--w:${i * 360 / 22 + i % 3 * 7}deg;--d:${120 + i * 37 % 90}px;--f:${BAND_FARBE[i % 4]};animation-delay:${520 + i % 5 * 30}ms"></i>`).join('');
-  const haken = `<g class="haken" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="150" cy="68" r="58" fill="#ffc760"/><path d="M122 70l20 20 38-42" stroke="#3a0a10" stroke-width="13" pathLength="100"/></g>`;
+  const haken = `<g class="haken" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="195" cy="290" r="82" fill="#ffc760"/><path d="M155 293l29 28 54-60" stroke="#3a0a10" stroke-width="18" pathLength="100"/></g>`;
   player.innerHTML = `<div class="fertig"><div class="feier"><div class="rundbox">${fenster(L.ort, haken)}${funken}</div><h1>Geschafft!</h1><p>${Math.max(1, Math.round(L.aktiv / 60))} Min., ${Object.values(L.geschafft).reduce((a, b) => a + b, 0)} von ${L.ids.length * 3} Sätzen.</p></div>
     <div class="blatt in"><h2>Wie war es?</h2>
     ${ids.map(id => `<div class="karteix"><h3>${UEBUNGEN[id].name}${gewichtText(id) ? ', ' + gewichtText(id) : ''}</h3><div class="seg breit" role="group" aria-label="${UEBUNGEN[id].name}">${['leicht', 'passt', 'schwer'].map(v => `<button data-do="gefuehl" data-id="${id}" data-v="${v}" aria-pressed="${v === 'passt'}">${v === 'passt' ? 'Passt' : v === 'leicht' ? 'Leicht' : 'Schwer'}</button>`).join('')}</div></div>`).join('')}
@@ -408,6 +418,7 @@ const TU = {
   kaufrein: () => { S.kauf = S.kauf.filter(k => !k.ok); sichern(); einkaufSheet(); zeichne(); },
   tag: d => { S.tage[d.v] = { gym: 'home', home: null }[S.tage[d.v]] ?? (S.tage[d.v] ? null : 'gym'); if (+d.v === new Date().getDay() && S.tage[d.v]) { heute().ort = S.tage[d.v]; S.heute.tausch = {}; } sichern(); zeichne(); huepf($(`.tag[data-v="${d.v}"] i`), { opacity: 1, transform: 'scale(.7)' }, 420); },
   modus: d => { S.modus = d.v; sichern(); zeichne(); },
+  wer: d => { S.wer = d.v; sichern(); zeichne(); },
   schalter: d => { S[d.v] = !S[d.v]; sichern(); zeichne(); if (S[d.v]) { tonStart(); d.v === 'ton' ? klang('los') : sag('Ansage ist an'); } },
   bib: d => { bibliothek = d.v; zeichne(); },
   mahl: d => { filter.mahl = d.v; filter.da = []; zeichne(); },
@@ -462,17 +473,15 @@ player.addEventListener('cancel', e => { e.preventDefault(); if (L?.gefuehl) ret
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (L?.lauf) wachHalten(); if (!L && !sheet.open && S.heute.k !== tagKey()) zeichne(); } });
 addEventListener('hashchange', () => geh(location.hash.slice(1)));
 
-// Figuren bewegen
-let letzterZug = 0;
+// Personen bewegen. Die Uhr steht, solange das Training pausiert.
+let letzterZug = 0, lebenszeit = 0;
 function bewege(t) {
   requestAnimationFrame(bewege);
-  if (t - letzterZug < 33) return;
+  if (t - letzterZug < 30) return;
+  if (!(L && player.open && !L.lauf)) lebenszeit += Math.min(t - letzterZug, 100) / 1000;
   letzterZug = t;
-  const steht = L && player.open && !L.lauf;
-  if (steht) return;
-  const k = ruhig.matches ? (Math.floor(t / 2000) % 2) : (1 - Math.cos(t / 3000 * 2 * Math.PI)) / 2;
   const wo = player.open ? player : sheet.open ? sheet : scrollY < innerHeight ? main : null;
-  for (const f of wo?.querySelectorAll('.figur.lebt') || []) f.innerHTML = drawFigure(f.dataset.fig, k);
+  for (const c of wo?.querySelectorAll('.vorn canvas') || []) male(c, lebenszeit, ruhig.matches);
 }
 
 heute();

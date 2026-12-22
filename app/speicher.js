@@ -6,7 +6,7 @@ const lies = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const schreib = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ohne Gerätespeicher weiter */ } };
 
 const START = {
-  at: 0, tage: { 1: 'gym', 3: 'home', 5: 'gym' }, modus: 'zeit', arbeit: 40, pause: 60, ton: true, stimme: false, veg: false,
+  at: 0, tage: { 1: 'gym', 3: 'home', 5: 'gym' }, modus: 'zeit', arbeit: 40, pause: 60, ton: true, stimme: false, veg: false, wer: 'mann',
   gewicht: {}, leicht: {}, kauf: [], heute: {}, letztes: null, geloescht: []
 };
 const S = { ...structuredClone(START), ...lies(KEY, {}) };

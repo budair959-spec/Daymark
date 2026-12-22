@@ -1,6 +1,7 @@
 // Gerichte von oben auf gedecktem Tisch, komplett aus Formen gezeichnet.
 'use strict';
 
+const RAD = Math.PI / 180;
 const FARBVERLAUF = new Set();
 // Rundlicher Farbverlauf je Farbe, einmal pro Seite angelegt
 function gr(c) {
