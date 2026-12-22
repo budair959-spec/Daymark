@@ -17,9 +17,14 @@ const I = {
 const ico = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 
 // ---------- Tagesstand ----------
+// An freien Tagen gilt schon der Ort des nächsten Trainingstags.
+function naechsterOrt() {
+  const t = new Date().getDay();
+  return [0, 1, 2, 3, 4, 5, 6].map(i => S.tage[(t + i) % 7]).find(Boolean);
+}
 function heute() {
   const k = tagKey();
-  if (S.heute.k !== k) S.heute = { k, ort: S.tage[new Date().getDay()] || S.heute.ort || 'gym', tausch: {}, f: 0, a: 0 };
+  if (S.heute.k !== k) S.heute = { k, ort: naechsterOrt() || S.heute.ort || 'gym', tausch: {}, f: 0, a: 0 };
   return S.heute;
 }
 function uebungenHeute() {
