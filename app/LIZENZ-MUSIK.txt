@@ -1,4 +1,4 @@
-Musik in diesem Ordner (musik/hiphop.mp3, pop.mp3, metal.mp3, electro.mp3)
+Musik in diesem Ordner (hiphop-2.mp3, pop-2.mp3, metal-2.mp3, electro-2.mp3)
 
 Komposition, Rhythmen und Mischung sind für diese App entstanden. Es werden keine bestehenden Lieder oder
 Aufnahmen anderer Künstler verwendet. Trommeln, Bässe und Synthesizer sind teils selbst erzeugt, teils mit den

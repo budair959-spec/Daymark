@@ -1,13 +1,13 @@
 // Trainingsmusik im 4/4-Takt, für diese App komponiert. Sie folgt dem Timer: im Satz volle Kraft, in der Pause
-// ruhig, die letzten vier Takte der Pause bauen sich auf, und der Satz beginnt genau auf der Eins.
+// gedrosselt, die letzten vier Takte der Pause bauen sich auf, und der Satz beginnt genau auf der Eins.
 'use strict';
 
 // takte = Länge des vollen Teils, start = Takte, an denen ein Satz einsteigen kann, ton = Grundton für die Signaltöne
 const STILE = {
-  hiphop: { name: 'Hip-Hop', bpm: 96, takte: 24, start: [0, 8, 16], ton: 523.25 },
-  pop: { name: 'Pop', bpm: 120, takte: 32, start: [0, 16], ton: 587.33 },
-  metal: { name: 'Metal', bpm: 144, takte: 32, start: [0, 16], ton: 587.33 },
-  electro: { name: 'Electro', bpm: 132, takte: 32, start: [0, 16], ton: 698.46 }
+  hiphop: { name: 'Hip-Hop', bpm: 144, takte: 32, start: [0, 16], ton: 698.46 },
+  pop: { name: 'Pop', bpm: 132, takte: 32, start: [0, 16], ton: 587.33 },
+  metal: { name: 'Metal', bpm: 168, takte: 32, start: [0, 16], ton: 523.25 },
+  electro: { name: 'Electro', bpm: 156, takte: 32, start: [0, 16], ton: 659.26 }
 };
 const REIHE = ['hiphop', 'electro', 'pop', 'metal']; // Reihenfolge im Mix
 const LAUT = { leise: 0.28, mittel: 0.55, laut: 0.78 };
@@ -25,11 +25,18 @@ function stilVon(x) {
 function sitzung(spielt) {
   try { if (navigator.audioSession) navigator.audioSession.type = spielt ? 'playback' : 'auto'; } catch { /* ältere Geräte */ }
 }
+// Fängt Spitzen weich ab, wenn laute Musik und Signaltöne zusammentreffen; bis 0,8 bleibt der Klang unverändert
+function spitzen() {
+  const halb = audio.createGain(), w = audio.createWaveShaper(), n = 8193, k = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const v = (i / (n - 1) * 2 - 1) * 2, a = Math.abs(v); k[i] = a < 0.8 ? v : Math.sign(v) * (0.8 + 0.18 * Math.tanh((a - 0.8) / 0.18)); }
+  halb.gain.value = 0.5; w.curve = k; halb.connect(w).connect(audio.destination);
+  return halb;
+}
 function musikBereit() {
   if (!audio) return false;
   if (!mischer) {
     leiser = audio.createGain(); mischer = audio.createGain(); mischer.gain.value = LAUT[S.musiklaut] || LAUT.mittel;
-    leiser.connect(mischer).connect(audio.destination);
+    leiser.connect(mischer).connect(spitzen());
     audio.addEventListener('statechange', () => { if (audio.state === 'running' && L?.lauf) plane(true); });
   }
   return true;
@@ -38,7 +45,7 @@ function musikLautstaerke() { mischer?.gain.setTargetAtTime(LAUT[S.musiklaut] ||
 
 // Entpackt die Datei und schneidet sie in ihre Abschnitte
 async function ladeStueck(stil) {
-  const antwort = await fetch(`musik/${stil}.mp3`);
+  const antwort = await fetch(`musik/${stil}-2.mp3`);
   if (!antwort.ok) throw new Error('Musik fehlt');
   const roh = await audio.decodeAudioData(await antwort.arrayBuffer()), r = roh.sampleRate, k0 = roh.getChannelData(0);
   let m = 0;
@@ -97,18 +104,18 @@ function legePhase(p, i, von, bis, seit) {
     if (x.typ === 'arbeit') ab = q.start[(x.satz - 1) % q.start.length] * takt;
     else for (let k = i - 1; L.p[k]?.typ === 'warm'; k--) ab += L.p[k].dauer; // Aufwärmen läuft in einem Stück durch
     lege(p, t.voll, von, bis, ab + seit, x.typ === 'arbeit' ? 1 : 0.72);
-    if (frisch && x.typ === 'arbeit') { lege(p, t.start, von, von + t.start.duration, 0, 0.65, false); glocke(ton, von, 0.24); glocke(ton * 1.5, von + sl / 4, 0.28); }
-    if (frisch && x.typ === 'warm') { glocke(ton, von, 0.2); glocke(ton * 1.5, von + sl / 4, 0.24); }
+    if (frisch && x.typ === 'arbeit') { lege(p, t.start, von, von + t.start.duration, 0, 0.65, false); glocke(ton, von, 0.32); glocke(ton * 1.5, von + sl / 4, 0.36); }
+    if (frisch && x.typ === 'warm') { glocke(ton, von, 0.26); glocke(ton * 1.5, von + sl / 4, 0.3); }
     const mitte = bis - x.dauer / 2;
-    if (x.typ === 'arbeit' && x.dauer && UEBUNGEN[x.id].seite && mitte > von) { glocke(ton * 1.5, mitte, 0.3); glocke(ton * 1.5, mitte + sl / 2, 0.3); }
+    if (x.typ === 'arbeit' && x.dauer && UEBUNGEN[x.id].seite && mitte > von) { glocke(ton * 1.5, mitte, 0.42); glocke(ton * 1.5, mitte + sl / 2, 0.42); }
   } else {
     // Vom Ende her gerechnet, damit der Aufbau genau in den Satz mündet
     const hoch = danach?.typ === 'arbeit' ? t.aufbau.duration : 0, wechsel = bis - hoch;
     if (wechsel > von) lege(p, t.ruhig, von, wechsel, von - wechsel);
     if (hoch) lege(p, t.aufbau, Math.max(von, wechsel), bis, Math.max(0, von - wechsel), 1, false);
-    if (frisch && x.typ === 'pause') { lege(p, t.ende, von, von + t.ende.duration, 0, 0.7, false); glocke(ton * 1.5, von, 0.2); glocke(ton, von + sl / 4, 0.26); }
+    if (frisch && x.typ === 'pause') { lege(p, t.ende, von, von + t.ende.duration, 0, 0.7, false); glocke(ton * 1.5, von, 0.26); glocke(ton, von + sl / 4, 0.34); }
   }
-  if (bis < Infinity) for (let k = 4; k; k--) if (bis - k * sl > von) schlag(ton * 2, HOLZ, bis - k * sl - audio.currentTime, 0.4, p.toene); // vier Schläge vor dem Wechsel
+  if (bis < Infinity) for (let k = 4; k; k--) if (bis - k * sl > von) schlag(ton * 2, HOLZ, bis - k * sl - audio.currentTime, 0.58, p.toene); // vier Schläge vor dem Wechsel
   p.teile.set(i, { von, bis, seit, sl });
   return true;
 }

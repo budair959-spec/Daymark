@@ -20,7 +20,7 @@ Deutsche Fitness-App: Trainingsplan mit Timer für Kettlebell (Gym) und Widersta
 | `app/gerichte.js` | Eigene Zeichnungen der Gerichte |
 | `app/ton.js` | Signaltöne und Ansage, im Browser erzeugt |
 | `app/musik.js` | Trainingsmusik: plant die Abschnitte auf den Schlag genau zum Timer |
-| `app/musik/` | Vier eigene Stücke im 4/4-Takt: Hip-Hop (96), Pop (120), Electro (132), Metal (144 Schläge pro Minute) |
+| `app/musik/` | Vier eigene Stücke im 4/4-Takt: Hip-Hop (144), Pop (132), Electro (156), Metal (168 Schläge pro Minute), hart und schnell gespielt. Neue Fassungen bekommen neue Dateinamen, damit kein Browser alte Musik zum neuen Tempo spielt |
 | `app/speicher.js` | Speichern auf dem Gerät und, als Claude-Artifact, im eigenen Konto |
 | `app/app.js` | Ansichten, Timer, Einkaufsliste, Verlauf |
 | `app/stil.css` | Gestaltung, hell und dunkel |
