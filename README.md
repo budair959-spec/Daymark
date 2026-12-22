@@ -12,6 +12,9 @@ Deutsche Fitness-App: Trainingsplan mit Timer für Kettlebell (Gym) und Widersta
 | --- | --- |
 | `app/daten.js` | Übungen, Trainings A und B, Rezepte, Nährwerte |
 | `app/figuren.js` | Eigene Übungszeichnungen, aus Posen berechnet |
+| `app/szene.js` | Räume mit rundem Fenster, Himmel nach Uhrzeit, Fortschrittsring |
+| `app/gerichte.js` | Eigene Zeichnungen der Gerichte |
+| `app/ton.js` | Signaltöne und Ansage, im Browser erzeugt |
 | `app/speicher.js` | Speichern auf dem Gerät und, als Claude-Artifact, im eigenen Konto |
 | `app/app.js` | Ansichten, Timer, Einkaufsliste, Verlauf |
 | `app/stil.css` | Gestaltung, hell und dunkel |

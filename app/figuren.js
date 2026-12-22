@@ -140,48 +140,116 @@ function skeleton(p) {
 
 const r1 = v => Math.round(v * 10) / 10;
 const pts = a => a.map(p => r1(p[0]) + ' ' + r1(p[1])).join('L');
-const limb = (a, w, col) => `<path d="M${pts(a)}" stroke="${col}" stroke-width="${w}"/>`;
 
-function foot(e, ang = 0, col) {
-  return `<g transform="translate(${r1(e[0])} ${r1(e[1])}) rotate(${r1(ang)})"><path d="M-5 -2 L-5 8 L17 8 Q17 2 9 0 L4 -4Z" fill="${col}"/></g>`;
+// ---------- Farben und Licht ----------
+const LICHT = [0.6, -0.8]; // Richtung zum Licht: rechts oben
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const misch = (a, b, k) => { const x = hex(a), y = hex(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
+const STOFF = {
+  haut: ['#ffd2ac', '#d58d65', '#7c3a33'], hautFern: ['#b56c50', '#8f4a3c', '#5a2527'],
+  hemd: ['#fffdf6', '#efdccb', '#a5776f'], hose: ['#7d5560', '#3d2530', '#1d0d15'], hoseFern: ['#3d2530', '#2c1821', '#170a10']
+};
+// Gewichte tragen wie im Kettlebell-Sport eine Farbe, Bänder je nach Stärke
+const KG_FARBE = { 4: '#d8d2cc', 6: '#7fd1c4', 8: '#f277a6', 10: '#8fc4f2', 12: '#2f7fe6', 14: '#3fb3c4', 16: '#f7c02c', 18: '#e9d58a', 20: '#8d55d6', 24: '#2fa862', 28: '#f58a1f', 32: '#e23a30', 36: '#9aa0a8', 40: '#f3efe9' };
+const BAND_FARBE = ['#ffd23f', '#ff5a4a', '#35c07a', '#4a95ff'];
+
+let gradNr = 0;
+const verlauf = (id, x1, y1, x2, y2, [hell, mitte, dunkel], q) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${r1(x1)}" y1="${r1(y1)}" x2="${r1(x2)}" y2="${r1(y2)}"><stop offset="0" stop-color="${misch(mitte, hell, q)}"/><stop offset=".3" stop-color="${misch(mitte, hell, q * 0.35)}"/><stop offset=".58" stop-color="${mitte}"/><stop offset="1" stop-color="${misch(mitte, dunkel, q)}"/></linearGradient>`;
+
+// Körperteil von a nach b, vorn und hinten unterschiedlich gewölbt, mit Licht und Schatten
+function glied(a, b, ra, rb, vorn, hinten, stoff, flach) {
+  let dx = b[0] - a[0], dy = b[1] - a[1];
+  const l = Math.hypot(dx, dy) || 1, u = [dx / l, dy / l], n = [u[1], -u[0]];
+  const P = (t, off) => r1(a[0] + u[0] * l * t + n[0] * off) + ' ' + r1(a[1] + u[1] * l * t + n[1] * off);
+  const s = n[0] * LICHT[0] + n[1] * LICHT[1], sg = s < 0 ? -1 : 1, m = (Math.max(ra, rb) + Math.max(vorn, hinten) * 0.6) * sg;
+  const c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], id = 'v' + (++gradNr);
+  return verlauf(id, c[0] + n[0] * m, c[1] + n[1] * m, c[0] - n[0] * m, c[1] - n[1] * m, STOFF[stoff], Math.min(1, Math.abs(s) * 1.15)) +
+    `<path fill="url(#${id})" d="M${P(0, ra)}C${P(0.3, ra + vorn)} ${P(0.62, rb + vorn * 0.55)} ${P(1, rb)}${flach ? 'L' + P(1, -rb) : `A${rb} ${rb} 0 0 1 ${P(1, -rb)}`}C${P(0.62, -(rb + hinten * 0.55))} ${P(0.3, -(ra + hinten))} ${P(0, -ra)}A${ra} ${ra} 0 0 1 ${P(0, ra)}Z"/>`;
+}
+// Form im gedrehten Körpersystem, Verlauf folgt trotzdem dem Licht
+function form(d, w, breite, stoff, mitteY = 0) {
+  const a = w * RAD, s = Math.cos(a) * LICHT[0] + Math.sin(a) * LICHT[1], sg = s < 0 ? -1 : 1, id = 'v' + (++gradNr);
+  return verlauf(id, breite * sg, mitteY, -breite * sg, mitteY, STOFF[stoff], Math.min(1, Math.abs(s) * 1.15)) + `<path fill="url(#${id})" d="${d}"/>`;
 }
 
-function kettlebell(x, y, rot) {
-  return `<g transform="translate(${r1(x)} ${r1(y)}) rotate(${r1(rot)})"><path d="M-8 9 L-6 -1 Q-5 -4 0 -4 Q5 -4 6 -1 L8 9" fill="none" stroke="var(--kb)" stroke-width="4.5"/><circle cy="19" r="13" fill="var(--kb)"/><path d="M-8 14 A10 10 0 0 1 0 9" fill="none" stroke="var(--kb-hi)" stroke-width="2.5"/></g>`;
+function schuh(e, w = 0, fern) {
+  const [o, sohle, linie] = fern ? ['#b9a7a3', '#8f3a2c', '#8d7b78'] : ['#ffffff', '#ff7a4d', '#d9cbc6'];
+  return `<g transform="translate(${r1(e[0])} ${r1(e[1])}) rotate(${r1(w)})"><path d="M-6.500 -5.500 L4 -6.500 C6 -2.500 11 .5 16 1.800 C20 2.800 20.500 5 20 7 L-7.500 7 C-9 3 -8 -1 -6.500 -5.500Z" fill="${o}"/><path d="M-8 5.500 H20.300 C21 7.500 20 9.200 18 9.200 H-6 C-8 9.200 -8.600 7.500 -8 5.500Z" fill="${sohle}"/><path d="M5 -3.500 L8 -5 M8.500 -1.300 L11 -3 M-6 1.500 C-2 3.500 3 3.500 6 1" stroke="${linie}" stroke-width="1.300" fill="none"/></g>`;
+}
+
+function kettlebellForm(kg, farbe, zahl = true) {
+  const r = 9.5 + Math.min(40, kg) * 0.21, c = r + 7, id = 'v' + (++gradNr), h = misch(farbe, '#ffffff', 0.62), d = misch(farbe, '#180308', 0.62);
+  return `<radialGradient id="${id}" cx=".66" cy=".26" r=".85"><stop offset="0" stop-color="${h}"/><stop offset=".32" stop-color="${farbe}"/><stop offset="1" stop-color="${d}"/></radialGradient>
+  <path d="M${r1(-r * 0.62)} ${r1(c - r * 0.6)} L-6.800 0 Q-6 -4 0 -4 Q6 -4 6.800 0 L${r1(r * 0.62)} ${r1(c - r * 0.6)}" fill="none" stroke="${d}" stroke-width="5.400"/><path d="M${r1(-r * 0.62)} ${r1(c - r * 0.6)} L-6.800 0 Q-6 -4 0 -4 Q6 -4 6.800 0 L${r1(r * 0.62)} ${r1(c - r * 0.6)}" fill="none" stroke="${misch(farbe, '#ffffff', 0.15)}" stroke-width="3.200" transform="translate(.5 -.6)"/>
+  <path d="M${r1(-r * 0.62)} ${r1(c + r * 0.86)} A${r1(r)} ${r1(r)} 0 1 1 ${r1(r * 0.62)} ${r1(c + r * 0.86)}Z" fill="url(#${id})"/>${zahl ? `<text x="0" y="${r1(c + 3.6)}" text-anchor="middle" font-family="Sofia Sans Extra Condensed,sans-serif" font-size="${r1(r * 0.92)}" font-weight="800" fill="#fff" fill-opacity=".92" stroke="none">${kg}</text>` : ''}`;
+}
+
+function bandLinie(a, b, farbe, st) {
+  const w = Math.max(2.6, (4.2 + st * 1.1) * Math.min(1.1, 92 / (Math.hypot(b[0] - a[0], b[1] - a[1]) + 30))), d = `M${pts([a, b])}`;
+  return `<path d="${d}" stroke="${misch(farbe, '#30060c', 0.45)}" stroke-width="${r1(w + 1.6)}"/><path d="${d}" stroke="${farbe}" stroke-width="${r1(w)}"/><path d="${d}" stroke="#fff" stroke-opacity=".5" stroke-width="1.100" transform="translate(.6 -${r1(w * 0.22)})"/>`;
+}
+
+function kopf(s) {
+  const w = s.ha / RAD;
+  return glied(s.sh, [s.head[0] - Math.sin(s.ha) * 4, s.head[1] + Math.cos(s.ha) * 4], 6.6, 5.8, 0, 0, 'haut') +
+    `<g transform="translate(${r1(s.head[0])} ${r1(s.head[1])}) rotate(${r1(w)})">` +
+    form('M-1 -14.500C6 -14.500 11.500 -10.500 12 -4.500L14.800 1.300Q15 3.100 12.600 3.300L12.900 5Q13.200 6.400 12 7.400Q12.200 12.400 7.500 13.400Q2.500 14 -2 9.500L-7 9C-15 4 -14 -14.500 -1 -14.500Z', w, 14, 'haut') +
+    `<path d="M11.800 -7.500C9 -10 5 -8.500 1.500 -7.800C.6 -4.500 .2 -2 -.6 1.600L-3 1.200C-3.500 5.500 -5.500 9 -9 9.600C-17.500 3 -16.500 -18.500 -.5 -18.500C7.500 -19 14 -13.500 11.800 -7.500Z" fill="#2b1620"/><path d="M-11 -9C-8 -15 0 -17 6 -14.500" stroke="#7a4a4a" stroke-width="1.600" fill="none" stroke-opacity=".8"/>
+    <path d="M12.400 -6.800C4 -10.300 -6 -9.300 -14.200 -4.800" stroke="#ff7a4d" stroke-width="3.800" fill="none"/>
+    <ellipse cx="-2.600" cy="2" rx="2.700" ry="3.700" fill="#c47a56"/><path d="M6.800 -.8Q8.500 -1.800 10 -.8" stroke="#2b1620" stroke-width="1.700" fill="none"/><path d="M9.300 7.200Q10.800 7.700 12 7.200" stroke="#8c4538" stroke-width="1.100" fill="none"/></g>`;
+}
+
+function bein(h, k, f, seite, fern, w) {
+  const v = seite > 0 ? 1 : -1, haut = fern ? 'hautFern' : 'haut';
+  const wade = v > 0 ? [0.6, 4.2] : [4.2, 0.6], schenkel = v > 0 ? [2.6, 1.4] : [1.4, 2.6];
+  const saum = [h[0] + (k[0] - h[0]) * 0.56, h[1] + (k[1] - h[1]) * 0.56];
+  const knoechel = [f[0] + (k[0] - f[0]) * 0.13, f[1] + (k[1] - f[1]) * 0.13];
+  return schuh(f, w, fern) + glied(k, f, 7.2, 4.4, ...wade, haut) + glied(knoechel, f, 5.3, 5.3, 0, 0, fern ? 'hoseFern' : 'hemd') +
+    glied(h, k, 11.4, 7.3, ...schenkel, haut) + glied(h, saum, 13.4, 12.2, schenkel[0], schenkel[1], fern ? 'hoseFern' : 'hose', true);
+}
+function arm(sh, e, h, seite, fern) {
+  const v = seite < 0 ? [1.8, 0.8] : [0.8, 1.8], haut = fern ? 'hautFern' : 'haut';
+  return glied(sh, e, 7.4, 5.4, ...v, haut) + glied(e, h, 5.6, 3.8, v[1], v[0], haut) +
+    `<circle cx="${r1(h[0])}" cy="${r1(h[1])}" r="5.200" fill="${STOFF[haut][1]}"/><path d="M${r1(h[0] - 2)} ${r1(h[1] - 3.4)}a4.200 4.200 0 0 1 5.200 2.600" stroke="${STOFF[haut][0]}" stroke-width="1.400" fill="none"/>`;
+}
+
+function geraet(id) {
+  const g = typeof gewicht === 'function' ? gewicht(id) : undefined;
+  return g ?? (GERAETE[id].kb ? 12 : 1);
 }
 
 function drawFigure(id, k = 0) {
-  const [a, b] = POSES[id], g = GERAETE[id], p = mix(a, b, k), s = skeleton(p);
+  const [a, b] = POSES[id], g = GERAETE[id], p = mix(a, b, k), s = skeleton(p), st = geraet(id);
   const at = n => typeof n === 'string' ? s[n] : n;
+  const bf = BAND_FARBE[st] || BAND_FARBE[1];
   let back = '', mid = '', front = '';
-  back += `<path d="M14 215H306" stroke="var(--floor)" stroke-width="3"/>`;
-  if (g.post) back += `<path d="M${g.post} 215V14" stroke="var(--floor)" stroke-width="9"/>`;
-  if (g.bench) { const [x, y, w] = g.bench; back += `<path d="M${x + 14} 215V${y + 6}M${x + w - 14} 215V${y + 6}" stroke="var(--floor)" stroke-width="7"/><path d="M${x} ${y + 4}H${x + w}" stroke="var(--floor)" stroke-width="11"/>`; }
-  for (const [u, v] of g.band || []) front += `<path d="M${pts([at(u), at(v)])}" stroke="var(--band)" stroke-width="5"/>`;
+  const tief = [s.hip, s.sh, s.head, s.kneeN, s.kneeF, s.footN, s.footF].filter(q => q[1] > 140).map(q => q[0]);
+  const x1 = Math.min(...tief) - 16, x2 = Math.max(...tief) + 22;
+  back += `<ellipse cx="${r1((x1 + x2) / 2 - 5)}" cy="217" rx="${r1((x2 - x1) / 2 + 10)}" ry="6.500" fill="#150206" fill-opacity=".42"/>`;
+  if (g.post) back += `<path d="M${g.post - 5} 215V-160H${g.post + 5}V215Z" fill="#f3e3d2"/><path d="M${g.post + 1.5} 215V-160H${g.post + 5}V215Z" fill="#b98d78"/>` + (g.band ? `<path d="M${g.post - 7} 78H${g.post + 7}V87H${g.post - 7}Z" fill="#2b1620"/>` : '');
+  if (g.bench) { const [x, y, w] = g.bench; back += `<path d="M${x + 16} 215L${x + 20} ${y + 8}M${x + w - 16} 215L${x + w - 20} ${y + 8}M${x + 9} 215H${x + 25}M${x + w - 25} 215H${x + w - 9}" stroke="#1d0d15" stroke-width="5"/><rect x="${x - 2}" y="${y - 2}" width="${w + 4}" height="12" rx="5.500" fill="#2b1620"/><path d="M${x + 4} ${y + 0.5}H${x + w - 4}" stroke="#a88088" stroke-width="2"/>`; }
+  for (const [u, v] of g.band || []) front += bandLinie(at(u), at(v), bf, st);
   if (g.loop) {
     const N = { knee: [s.kneeN, s.hip], ankle: [s.footN, s.kneeN], feet: [s.soleN, s.footN] }[g.loop];
     const F = { knee: [s.kneeF, s.hip], ankle: [s.footF, s.kneeF], feet: [s.soleF, s.footF] }[g.loop];
     const on = ([j, up], f) => [j[0] + (up[0] - j[0]) * f, j[1] + (up[1] - j[1]) * f];
-    const n = on(N, 0.26), f = on(F, 0.26);
-    const dx = N[1][0] - N[0][0], dy = N[1][1] - N[0][1], d = Math.hypot(dx, dy) || 1, w = 9;
-    if (g.loop !== 'knee') mid += `<path d="M${pts([n, f])}" stroke="var(--band)" stroke-width="5"/>`;
-    front += `<path d="M${pts([[n[0] - dy / d * w, n[1] + dx / d * w], [n[0] + dy / d * w, n[1] - dx / d * w]])}" stroke="var(--band)" stroke-width="8"/>`;
+    const n = on(N, 0.27), f = on(F, 0.27);
+    const dx = N[1][0] - N[0][0], dy = N[1][1] - N[0][1], d = Math.hypot(dx, dy) || 1, w = g.loop === 'knee' ? 9.6 : 7;
+    if (g.loop !== 'knee') mid += bandLinie(n, f, bf, st);
+    front += bandLinie([n[0] - dy / d * w, n[1] + dx / d * w], [n[0] + dy / d * w, n[1] - dx / d * w], bf, st + 2.5);
   }
   let kb = '';
   if (g.kb) {
     const fa = Math.atan2(s.handN[1] - s.elbN[1], s.handN[0] - s.elbN[0]) / RAD - 90;
-    kb = kettlebell(s.handN[0], s.handN[1], g.kb === 'hang' ? 0 : g.kb === 'swing' ? fa : fa + 215);
+    kb = `<g transform="translate(${r1(s.handN[0])} ${r1(s.handN[1])}) rotate(${r1(g.kb === 'hang' ? 0 : g.kb === 'swing' ? fa : fa + 215)})">${kettlebellForm(st, KG_FARBE[st] || '#2f7fe6')}</g>`;
   }
-  const far = limb([s.hip, s.kneeF, s.footF], 13, 'var(--far)') + foot(s.footF, p.aF, 'var(--shoe-far)') + limb([s.sh, s.elbF, s.handF], 10, 'var(--far)');
-  const half = [(s.hip[0] + s.kneeN[0]) / 2, (s.hip[1] + s.kneeN[1]) / 2];
-  const head = `<g transform="translate(${r1(s.head[0])} ${r1(s.head[1])}) rotate(${r1(s.ha / RAD)})"><path d="M-2 8 L-2 20" stroke="var(--skin)" stroke-width="10"/><circle r="13" fill="var(--skin)"/><path d="M11 -8 A13.5 13.5 0 1 0 -7 11.5 Q-4 2 -3 -3 Q5 -3 11 -8Z" fill="var(--hair)"/></g>`;
-  const torso = `<path d="M${pts([s.hip, s.sh])}" stroke="var(--shirt)" stroke-width="25"/>`;
-  const legN = limb([s.hip, s.kneeN, s.footN], 14, 'var(--skin)') + limb([s.hip, half], 19, 'var(--shorts)') + foot(s.footN, p.aN, 'var(--shoe)');
-  const armN = limb([s.sh, s.elbN, s.handN], 11, 'var(--skin)');
-  const kbBehind = g.kb === 'rack';
-  return back + far + mid + head + legN + torso + (kbBehind ? '' : kb) + front + armN + (kbBehind ? kb : '');
-}
-
-function figure(id, k = 0, cls = '') {
-  return `<svg class="fig ${cls}" viewBox="22 -14 256 236" data-fig="${id}" role="img" aria-label="${k < 0.5 ? 'Startposition' : 'Endposition'}"><g fill="none" stroke-linecap="round" stroke-linejoin="round">${drawFigure(id, k)}</g></svg>`;
+  const rumpf = `<g transform="translate(${r1(s.hip[0])} ${r1(s.hip[1])}) rotate(${r1(p.t)})">` +
+    form('M-12.500 -12C-15 -4 -13.500 6 -9 10H9C12.500 6 13 -4 11.500 -12Z', p.t, 14, 'hose', -4) +
+    form('M-11.500 -8C-12.500 -18 -13 -26 -14.500 -36C-15.500 -46 -13 -57 -6 -61.500C-2 -63.500 4 -63 7 -60.500C12 -56 15 -48 15 -41C15 -31 11.500 -22 11.800 -8Q0 -4.500 -11.500 -8Z', p.t, 15, 'hemd', -34) +
+    `<path d="M8.500 -27C6 -24 1 -23 -3 -24M10.500 -14C6 -11 -2 -11 -7 -13" stroke="#a5776f" stroke-opacity=".55" stroke-width="1.300" fill="none"/></g>`;
+  const seiteN = p.kN ?? 1, seiteF = p.kF ?? 1;
+  const far = bein(s.hip, s.kneeF, s.footF, seiteF, true, p.aF) + arm(s.sh, s.elbF, s.handF, p.eF ?? -1, true);
+  const near = bein(s.hip, s.kneeN, s.footN, seiteN, false, p.aN), armN = arm(s.sh, s.elbN, s.handN, p.eN ?? -1, false);
+  const hinten = g.kb === 'rack';
+  return back + far + mid + kopf(s) + near + rumpf + (hinten ? '' : kb) + front + armN + (hinten ? kb : '');
 }
