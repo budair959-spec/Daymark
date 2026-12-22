@@ -10,8 +10,11 @@ Deutsche Fitness-App: Trainingsplan mit Timer für Kettlebell (Gym) und Widersta
 
 | Datei | Inhalt |
 | --- | --- |
-| `app/daten.js` | Übungen, Trainings A und B, Rezepte, Nährwerte |
+| `app/daten.js` | Übungen, Trainings A bis D, Rezepte, Nährwerte |
 | `app/szene.js` | Räume, Personen und Fortschrittsring: zeigt die vorab in 3D berechneten Bilder |
+| `app/plan.js` | Ziele, Erfahrungsstufen und 4-Wochen-Plan mit Steigerung |
+| `app/start.js` | Persönlicher Start: fünf Fragen, die den Plan einstellen |
+| `app/fortschritt.js` | Gewichtskurven, Rekorde und Wochenstände aus den Trainings |
 | `app/filme.js` | Lage und Aufbau jeder Bildfolge, automatisch erzeugt |
 | `app/bilder/` | Räume (Gym und Zuhause, je vier Tageszeiten) und Bildfolgen aller Übungen für Mann und Frau |
 | `app/gerichte.js` | Eigene Zeichnungen der Gerichte |

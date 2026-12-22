@@ -11,7 +11,8 @@ function tageszeit(h = new Date().getHours()) { return h >= 5 && h < 10 ? 'morge
 const FX = 195, FY = 290, FR = 163; // Fenster: Mitte und Rahmen
 const BOX = { heute: [0, 116, 390, 474], training: [0, 116, 390, 474], detail: [0, 160, 390, 432], karte: [-14, 168, 418, 418] };
 const TIEF = { gym: '#3a0a10', home: '#07293a' };
-const wer = () => FILM[S.wer] ? S.wer : 'mann';
+let vorschauWer = null; // Person, die im Einstieg gerade ausprobiert wird
+const wer = () => FILM[vorschauWer] ? vorschauWer : FILM[S.wer] ? S.wer : 'mann';
 const standbild = (id, ende, w = wer()) => `bilder/${w}/${id}-${ende ? 'b' : 'a'}.webp`;
 let szNr = 0;
 
@@ -22,13 +23,14 @@ function raumBild(ort, zeit, klein) {
   <rect x="-2000" y="-1500" width="4400" height="3600" fill="${t}"/><image href="bilder/raum-${ort}-${zeit}.webp" x="-305" y="-250" width="1000" height="1150" preserveAspectRatio="none"/><rect x="-306" y="-251" width="1002" height="1152" fill="url(#${n})"/><rect x="-306" y="-251" width="1002" height="1152" fill="url(#${n}o)"/>`;
 }
 
+const ebene = (cls, box, inhalt, klein) => `<svg class="${cls}" viewBox="${BOX[box].join(' ')}" preserveAspectRatio="xMidYMax ${klein ? 'slice' : 'meet'}" aria-hidden="true">${inhalt}</svg>`;
+
 // Ebenen übereinander: Raum, Dunkelheit, Ring, Person.
 // opt: box = Ausschnitt; leben = Person bewegt sich; ring = Fortschrittsring; ende = Endstellung zeigen
 function szene(ort, id, opt = {}) {
-  const b = BOX[opt.box || 'karte'], klein = !opt.leben, zeit = opt.zeit || tageszeit(), [x, y, w, h] = FILM[wer()][id];
-  const ebene = (cls, inhalt) => `<svg class="${cls}" viewBox="${b.join(' ')}" preserveAspectRatio="xMidYMax ${klein ? 'slice' : 'meet'}" aria-hidden="true">${inhalt}</svg>`;
-  return `<span class="szene" data-box="${opt.box || 'karte'}" role="img" aria-label="${esc(UEBUNGEN[id].name)}">` + ebene('raum', raumBild(ort, zeit, klein)) + '<span class="dimm"></span>' + (opt.ring ? ebene('ringe', ringe()) : '') +
-    (klein ? ebene('vorn', `<image href="${standbild(id, opt.ende)}" x="${x}" y="${y}" width="${w}" height="${h}"/>`) : `<span class="vorn"><canvas data-id="${id}"></canvas></span>`) + '</span>';
+  const box = opt.box || 'karte', klein = !opt.leben, zeit = opt.zeit || tageszeit(), [x, y, w, h] = FILM[wer()][id];
+  return `<span class="szene" data-box="${box}" role="img" aria-label="${esc(UEBUNGEN[id].name)}">` + ebene('raum', box, raumBild(ort, zeit, klein), klein) + '<span class="dimm"></span>' + (opt.ring ? ebene('ringe', box, ringe()) : '') +
+    (klein ? ebene('vorn', box, `<image href="${standbild(id, opt.ende)}" x="${x}" y="${y}" width="${w}" height="${h}"/>`, klein) : `<span class="vorn"><canvas data-id="${id}"></canvas></span>`) + '</span>';
 }
 
 // Der Fensterrahmen als Fortschrittsring. setzeRing füllt ihn von 0 bis 1.

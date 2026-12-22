@@ -69,7 +69,9 @@ const UEBUNGEN = {
 
 const TRAININGS = {
   A: { gym: ['goblet-kniebeuge', 'kreuzheben', 'bodenpresse', 'rudern', 'koffer-trage'], home: ['band-kniebeuge', 'gesaessbruecke', 'band-brustdruecken', 'band-sitzrudern', 'bird-dog'] },
-  B: { gym: ['ausfallschritt', 'schwung', 'halbkniend-druecken', 'rudern', 'dead-bug'], home: ['kickback', 'good-morning', 'band-schulterdruecken', 'band-rudern', 'bicycle-crunch'] }
+  B: { gym: ['ausfallschritt', 'schwung', 'halbkniend-druecken', 'rudern', 'dead-bug'], home: ['kickback', 'good-morning', 'band-schulterdruecken', 'band-rudern', 'bicycle-crunch'] },
+  C: { gym: ['schwung', 'goblet-kniebeuge', 'rudern', 'halbkniend-druecken', 'koffer-trage'], home: ['band-kniebeuge', 'good-morning', 'band-sitzrudern', 'band-schulterdruecken', 'bicycle-crunch'] },
+  D: { gym: ['kreuzheben', 'ausfallschritt', 'bodenpresse', 'rudern', 'dead-bug'], home: ['gesaessbruecke', 'kickback', 'band-brustdruecken', 'band-rudern', 'bird-dog'] }
 };
 const AUFWAERMEN = ['marschieren', 'hueftbeuge', 'armkreisen'];
 const KILO = [4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40];
@@ -83,8 +85,10 @@ const LEBENSMITTEL = {
   kartoffeln: ['Kartoffeln', 74, 2], kraeuter: ['Kräuter (TK)', 45, 3], leinoel: ['Leinöl', 885, 0], linsen: ['Rote Linsen (trocken)', 341, 25], kichererbsen: ['Kichererbsen (Dose)', 122, 8],
   paprika: ['Paprika', 35, 1.1], haehnchen: ['Hähnchenbrustfilet', 109, 23.3], moehren: ['Möhren', 36, 0.9], lachs: ['Lachsfilet', 195, 20], erbsen: ['Erbsen (TK)', 80, 5.6],
   butter: ['Butter', 740, 0.7], tofu: ['Tofu natur', 138, 15.4], reis: ['Reis (trocken)', 350, 7.5], gemuese: ['Pfannengemüse (TK, ungewürzt)', 35, 2], soja: ['Sojasoße', 60, 8],
-  thunfisch: ['Thunfisch im eigenen Saft', 104, 23]
+  thunfisch: ['Thunfisch im eigenen Saft', 104, 23], haferdrink: ['Haferdrink', 45, 0.8], dosentomaten: ['Gehackte Tomaten (Dose)', 22, 1.2]
 };
+// Namen auf Rezept und Einkaufsliste bei „Ohne Laktose“
+const LAKTOSEFREI = { skyr: 'Skyr natur, laktosefrei', quark: 'Magerquark, laktosefrei', huettenkaese: 'Körniger Frischkäse, laktosefrei', milch: 'Milch 1,5 %, laktosefrei', butter: 'Butter, laktosefrei' };
 
 // zutaten: [Lebensmittel, Gramm für 1 Portion]
 const REZEPTE = [
@@ -112,6 +116,14 @@ const REZEPTE = [
     zutaten: [['brot', 100], ['huettenkaese', 150], ['gurke', 100]],
     schritte: ['Gurke in dünne Scheiben schneiden.', 'Hüttenkäse mit Salz, Pfeffer und Schnittlauch verrühren.', 'Auf das Brot streichen.', 'Mit den Gurkenscheiben belegen.'],
     bild: ['plate', 'weiss', '', 'stein', 'bread2', 'cucumber', 'herbs'] },
+  { id: 'porridge', name: 'Porridge mit Banane und Walnüssen', mahl: 'f', min: 8, veg: 1, allergene: 'Hafer (Gluten), Walnüsse', extra: 'Zimt, 1 Prise Salz',
+    zutaten: [['hafer', 60], ['haferdrink', 250], ['banane', 120], ['walnuss', 15]],
+    schritte: ['Haferflocken, Haferdrink und Salz in einem Topf aufkochen.', 'Bei kleiner Hitze etwa 4 Minuten rühren, bis der Brei cremig ist.', 'Banane in Scheiben schneiden, die Hälfte unterrühren.', 'Mit dem Rest der Banane, Walnüssen und Zimt bestreuen.'],
+    bild: ['bowl', 'dunkel', '#f0dcb8', 'holz', 'swirl', 'banana', 'nuts', 'cinnamon'] },
+  { id: 'ruehrtofu', name: 'Rührtofu mit Paprika und Brot', mahl: 'f', min: 10, veg: 1, allergene: 'Soja, Gluten', extra: 'Kurkuma, Schnittlauch, Salz, Pfeffer',
+    zutaten: [['tofu', 200], ['paprika', 80], ['tomate', 100], ['brot', 50], ['oel', 5]],
+    schritte: ['Tofu trocken tupfen und mit der Gabel fein zerdrücken.', 'Paprika würfeln und im Öl 3 Minuten braten.', 'Tofu mit etwas Kurkuma, Salz und Pfeffer dazugeben und 4 Minuten braten.', 'Mit Brot, Tomate und Schnittlauch servieren.'],
+    bild: ['plate', 'gruen', '', 'dunkel', 'bread', 'egg', 'peppers', 'herbs'] },
 
   { id: 'kraeuterquark', name: 'Pellkartoffeln mit Kräuterquark', mahl: 'a', min: 25, veg: 1, allergene: 'Milch', extra: 'Salz, Pfeffer, etwas Zitronensaft',
     zutaten: [['kartoffeln', 350], ['quark', 200], ['kraeuter', 15], ['milch', 30], ['leinoel', 5]],
@@ -132,9 +144,17 @@ const REZEPTE = [
   { id: 'tofu-pfanne', name: 'Tofu-Gemüse-Pfanne mit Reis', mahl: 'a', min: 25, veg: 1, allergene: 'Soja, Gluten (Sojasoße)', extra: 'Pfeffer, etwas Ingwer',
     zutaten: [['tofu', 150], ['reis', 60], ['gemuese', 250], ['soja', 20], ['oel', 10]],
     schritte: ['Reis nach Packung kochen.', 'Tofu trocken tupfen, würfeln und in Öl rundum goldbraun braten. Herausnehmen.', 'Gemüse in derselben Pfanne etwa 8 Minuten braten.', 'Tofu und Sojasoße dazugeben, kurz erhitzen und mit Reis servieren.'],
-    bild: ['bowl', 'dunkel', '#fbf5e6', 'holz', 'rice', 'tofu', 'peppers', 'broccoli', 'sesame'] },
+    bild: ['bowl', 'dunkel', '#fbf5e6', 'holz', 'rice', 'tofu', 'peppers', 'broccoli'] },
   { id: 'thunfisch-abendbrot', name: 'Abendbrot mit Thunfisch', mahl: 'a', min: 10, allergene: 'Fisch, Milch, Gluten', extra: 'Salz, Pfeffer, etwas Zitronensaft',
     zutaten: [['brot', 100], ['thunfisch', 100], ['huettenkaese', 100], ['tomate', 100], ['gurke', 100]],
     schritte: ['Thunfisch abtropfen lassen und mit dem Hüttenkäse verrühren.', 'Mit Zitronensaft, Salz und Pfeffer abschmecken.', 'Auf das Brot streichen.', 'Tomate und Gurke in Scheiben dazu legen.'],
-    bild: ['plate', 'weiss', '', 'dunkel', 'bread2', 'tuna', 'cucumber3', 'tomato', 'herbs'] }
+    bild: ['plate', 'weiss', '', 'dunkel', 'bread2', 'tuna', 'cucumber3', 'tomato', 'herbs'] },
+  { id: 'haehnchen-reis', name: 'Hähnchen-Reis-Pfanne', mahl: 'a', min: 25, togo: 1, allergene: 'Soja, Gluten (Sojasoße)', extra: 'Pfeffer, etwas Ingwer',
+    zutaten: [['haehnchen', 150], ['reis', 60], ['gemuese', 200], ['soja', 15], ['oel', 5]],
+    schritte: ['Reis nach Packung kochen.', 'Hähnchen in Streifen schneiden und im Öl rundum etwa 6 Minuten braten, bis es innen nirgends mehr rosa ist. Herausnehmen.', 'Gemüse in derselben Pfanne etwa 8 Minuten braten.', 'Hähnchen und Sojasoße dazugeben, kurz erhitzen und mit dem Reis servieren.'],
+    bild: ['bowl', 'blau', '#fbf5e6', 'stein', 'rice', 'chicken', 'peppers', 'broccoli'] },
+  { id: 'kichererbsen-reis', name: 'Kichererbsen in Tomatensoße', mahl: 'a', min: 25, veg: 1, togo: 1, allergene: 'keine der Hauptallergene, Dosen prüfen', extra: 'Kreuzkümmel, Salz, Pfeffer',
+    zutaten: [['kichererbsen', 150], ['dosentomaten', 200], ['paprika', 100], ['reis', 60], ['oel', 5]],
+    schritte: ['Reis nach Packung kochen.', 'Paprika würfeln und im Öl 4 Minuten braten.', 'Tomaten, abgespülte Kichererbsen und Gewürze dazugeben.', '10 Minuten offen köcheln lassen und mit dem Reis servieren.'],
+    bild: ['bowl', 'dunkel', '#cf4f2e', 'leinen', 'chickpeas', 'peppers', 'herbs'] }
 ];
