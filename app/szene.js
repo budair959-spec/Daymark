@@ -48,8 +48,8 @@ function fenster(ort, inhalt = '') {
 
 // ---------- Bewegung ----------
 // Sekunden für einmal hin und zurück (oder eine volle Runde)
-const TEMPO = { 'schwung': 1.9, 'marschieren': 1.5, 'koffer-trage': 1.35, 'bicycle-crunch': 2.4, 'dead-bug': 6.4, 'armkreisen': 3.2, 'ausfallschritt': 3.8, 'goblet-kniebeuge': 3.6, 'band-kniebeuge': 3.6 };
-const filme = new Map(); // zuletzt gezeigte Bildfolgen, höchstens zwei im Speicher
+const TEMPO = { 'schwung': 1.9, 'marschieren': 1.5, 'koffer-trage': 1.35, 'bicycle-crunch': 2.4, 'dead-bug': 6.4, 'armkreisen': 3.2, 'ausfallschritt': 3.8, 'goblet-kniebeuge': 3.6, 'band-kniebeuge': 3.6, 'trinken': 12 };
+const filme = new Map(); // zuletzt gezeigte Bildfolgen, höchstens drei im Speicher: jetzt, als Nächstes, Trinkpause
 const naechstesBild = () => new Promise(requestAnimationFrame);
 
 // Aufbau einer Folge: n Hauptbilder, dazwischen je mal - 1 Zwischenbilder; bei 'wechsel' erst Seite A, dann Seite B
@@ -96,7 +96,7 @@ function film(id) {
   still.src = standbild(id); still.decode().then(() => { f.still = still; }, spaeter);
   ladeFilm(f, k, FILM[wer()][id]).catch(spaeter);
   filme.delete(k); filme.set(k, f);
-  if (filme.size > 2) { const alt = filme.keys().next().value; verwirf(filme.get(alt)); filme.delete(alt); }
+  if (filme.size > 3) { const alt = filme.keys().next().value; verwirf(filme.get(alt)); filme.delete(alt); }
   return f;
 }
 // Nach längerer Pause im Hintergrund kann das Handy die Bilder verworfen haben: neu laden
@@ -107,35 +107,52 @@ document.addEventListener('visibilitychange', () => {
 });
 function verwirf(f) { f.weg = true; f.schritt = 0; for (const t of f.teile) t?.close(); f.teile = []; }
 
-// Welches Bild zur Zeit t (Sekunden seit Beginn) dran ist, mit Nachkommastelle zum Überblenden
-function bildNr(id, n, lauf, t) {
-  const T = TEMPO[id] || 3.1, p = t / T % 1;
+// Trinkpause, 12 Sekunden: kurz durchatmen, Flasche heben, trinken, absetzen, ausruhen
+function trinkBild(n, t) {
+  const atem = s => (1 - Math.cos(s * 2 * Math.PI / 3.4)) / 2 * 5;
+  if (t < 0.9) return atem(t * 1.7 / 0.9 * 2);
+  if (t < 2.4) return (t - 0.9) / 1.5 * (n - 1);
+  if (t < 5) return n - 1 - (1 - Math.cos((t - 2.4) * 2 * Math.PI / 0.65)) * 0.9;
+  if (t < 6.5) return (1 - (t - 5) / 1.5) * (n - 1);
+  return atem((t - 6.5) * 6.8 / 5.5);
+}
+// Welches Bild an der Stelle p (Anteil einer Wiederholung) dran ist, mit Nachkommastelle zum Überblenden
+function bildNr(id, n, lauf, p) {
+  p = (p % 1 + 1) % 1;
+  if (id === 'trinken') return trinkBild(n, p * TEMPO.trinken);
   const hin = (q, m) => Math.max(0, Math.min(1, ((q < 0.5 ? q * 2 : 2 - q * 2) - 0.05) / 0.9)) * (m - 1);
   if (lauf === 'kreis') return p * n;
   if (lauf === 'wechsel') return p < 0.5 ? hin(p * 2, n / 2) : n / 2 + hin(p * 2 - 1, n / 2);
   return hin(p, n);
 }
 
-function lege(sz) {
+function setzeLage(sz) {
   const c = sz.querySelector('canvas'), b = BOX[sz.dataset.box];
   if (!c) return;
   const [x, y, w, h] = FILM[wer()][c.dataset.id], s = Math.min(sz.clientWidth / b[2], sz.clientHeight / b[3]);
   const links = c.dataset.spiegel ? 2 * FX - x - w : x;
   Object.assign(c.style, { left: r1((sz.clientWidth - b[2] * s) / 2 + (links - b[0]) * s) + 'px', top: r1(sz.clientHeight - (b[1] + b[3] - y) * s) + 'px', width: r1(w * s) + 'px', height: r1(h * s) + 'px', transform: c.dataset.spiegel ? 'scaleX(-1)' : '' });
 }
-const masse = new ResizeObserver(e => e.forEach(x => lege(x.target)));
+const masse = new ResizeObserver(e => e.forEach(x => setzeLage(x.target)));
 
-// Malt die Person auf ihre Zeichenfläche. zwei = nur Start und Ende im Wechsel (reduzierte Bewegung)
-function male(c, t, zwei) {
+// Malt die Person auf ihre Zeichenfläche. t = Uhr in Sekunden, takt = Stand der Musik oder null,
+// zwei = nur Start und Ende im Wechsel (reduzierte Bewegung)
+function male(c, t, zwei, takt) {
   const id = c.dataset.id, w = wer(), f = film(id), [, , b, h] = FILM[w][id], neu = w + id + (c.dataset.spiegel || '');
   if (c.dataset.neu !== neu) {
     if (!c.dataset.neu) masse.observe(c.closest('.szene'));
-    c.dataset.neu = neu; c.beginn = t; c.zuletzt = ''; c.width = b * 2; c.height = h * 2; lege(c.closest('.szene'));
+    c.dataset.neu = neu; c.runde = 0; c.zeit = t; c.zuletzt = ''; c.width = b * 2; c.height = h * 2; setzeLage(c.closest('.szene'));
   }
   const g = c.getContext('2d');
-  if (!f.schritt) { if (f.still && c.zuletzt !== 'still') { c.zuletzt = 'still'; g.clearRect(0, 0, c.width, c.height); g.drawImage(f.still, 0, 0, c.width, c.height); c.beginn = t; } return; }
+  if (!f.schritt) { if (f.still && c.zuletzt !== 'still') { c.zuletzt = 'still'; g.clearRect(0, 0, c.width, c.height); g.drawImage(f.still, 0, 0, c.width, c.height); } c.zeit = t; return; }
   const { lauf, lang, summe } = aufbau(FILM[w][id]), s = f.schritt, ende = lauf === 'kreis' ? summe / 2 : lang - 1;
-  const x = zwei ? (Math.floor(t / 2) % 2 ? ende : 0) : bildNr(id, summe, lauf, t - c.beginn), seite = lauf === 'wechsel' && x >= lang ? lang : 0, i = seite + Math.floor((x - seite) / s) * s;
+  const dt = t - c.zeit, trinkt = id === 'trinken'; c.zeit = t;
+  if (c.dataset.steht) c.runde = 0; // steht bereit, gleich geht es los
+  else if (takt && !trinkt) { // mit Musik: Wiederholungen liegen auf den Schlägen, kleine Abweichungen gleiten hinein
+    const B = schlaegeProWdh(id, lauf, takt.sl), d = takt.schlaege / B - c.runde;
+    c.runde += dt / (B * takt.sl) + (d - Math.round(d)) * Math.min(1, dt * 5);
+  } else c.runde += dt / (TEMPO[id] || 3.1);
+  const x = zwei ? (!trinkt && !c.dataset.steht && Math.floor(t / 2) % 2 ? ende : 0) : bildNr(id, summe, lauf, c.runde), seite = lauf === 'wechsel' && x >= lang ? lang : 0, i = seite + Math.floor((x - seite) / s) * s;
   const k = Math.round(Math.max(0, Math.min(1, ((x - i) / s - 0.5) * 1.8 + 0.5)) * 8) / 8; // kurz überblenden, sonst wirken schnelle Arme doppelt
   if (c.zuletzt === i + '/' + k + '/' + s) return;
   c.zuletzt = i + '/' + k + '/' + s;

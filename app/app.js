@@ -11,7 +11,7 @@ const I = {
   rezepte: '<path d="M7 3v7a3 3 0 0 0 3 0V3M8.500 11v10M17 3c-3 3-3 8 0 9v9"/>', verlauf: '<path d="M4 20V11M10 20V4M16 20v-6M21 20H2"/>',
   tausch: '<path d="M4 8h14l-4-4M20 16H6l4 4"/>', zu: '<path d="M6 6l12 12M18 6 6 18"/>', weiter: '<path d="M6 5l9 7-9 7zM19 5v14"/>', zurueck: '<path d="M18 5l-9 7 9 7zM5 5v14"/>',
   tonan: '<path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6M19.500 6a8 8 0 0 1 0 12"/>', tonaus: '<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>',
-  links: '<path d="M15 5l-7 7 7 7"/>', rechts: '<path d="M9 5l7 7-7 7"/>', korb: '<path d="M3 9h18l-2 11H5zM8 9l3-6M16 9l-3-6"/>',
+  links: '<path d="M15 5l-7 7 7 7"/>', rechts: '<path d="M9 5l7 7-7 7"/>', note: '<path d="M9 18V6l11-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/>', korb: '<path d="M3 9h18l-2 11H5zM8 9l3-6M16 9l-3-6"/>',
   gym: '<path d="M8 9 9 4h6l1 5"/><circle cx="12" cy="14.500" r="6.500"/>', home: '<path d="M3 11l9-8 9 8M6 9v11h12V9"/>', frei: '<path d="M8 12h8"/>', muell: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', haken: '<path d="M5 13l4.500 4.500L19 7"/>', neu: '<path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/>'
 };
 const ico = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
@@ -133,9 +133,11 @@ const ANSICHT = {
       <div class="opt"><label for="opt-pause"><b>Pause zwischen den Sätzen</b></label>${wahl('pause', [20, 30, 45, 60, 90, 120], 'Sek.')}</div>
       ${an('ton', 'Signaltöne')}${KANN_SPRECHEN ? an('stimme', 'Übungen ansagen') : ''}
       <div class="opt"><span class="sm mut">Kein Ton zu hören? Prüfe am Handy den Lautlos-Schalter und die Lautstärke.</span><button class="btn leise klein" data-do="tontest">Ton testen</button></div></section>
+    <section><h2>Musik</h2>${musikWahl()}
+      <p class="sm mut">Die Musik läuft im Takt des Timers: volle Kraft im Satz, ruhig in der Pause, und kurz vor dem Start baut sie sich auf. Mix spielt zu jeder Übung einen anderen Stil.${navigator.audioSession ? ' Sie spielt auch, wenn das Handy lautlos gestellt ist.' : ''}</p></section>
     <section><h2>Wer zeigt die Übungen?</h2><div class="werwahl" role="group" aria-label="Wer zeigt die Übungen?">${[['mann', 'Mann'], ['frau', 'Frau']].map(([v, n]) => `<button data-do="wer" data-v="${v}" aria-pressed="${wer() === v}"><svg viewBox="${v === 'mann' ? '138 176 112 100' : '136 190 112 100'}" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${(([x, y, b, h]) => `<image href="${standbild('hueftbeuge', false, v)}" x="${x}" y="${y}" width="${b}" height="${h}"/>`)(FILM[v].hueftbeuge)}</svg><b>${n}</b></button>`).join('')}</div></section>
     <section><div class="kopf"><h2>Alle Übungen</h2>${segOrt(bibliothek, 'bib', 'hell')}</div><div class="gitter">${Object.entries(UEBUNGEN).filter(([, u]) => u.ort === bibliothek).map(([id], i) => uebKarte(id, bibliothek, '', ['tag', 'abend', 'morgen'][i % 3])).join('')}</div>
-    <p class="sm mut" style="padding-top:16px">Die 3D-Personen stammen aus <a href="LIZENZ-ROCKETBOX.txt" target="_blank" rel="noopener">Microsoft Rocketbox</a> (MIT-Lizenz). Die Bewegungen sind für diese App gebaut.</p></section></div>`;
+    <p class="sm mut" style="padding-top:16px">Die 3D-Personen stammen aus <a href="LIZENZ-ROCKETBOX.txt" target="_blank" rel="noopener">Microsoft Rocketbox</a> (MIT-Lizenz). Die Bewegungen sind für diese App gebaut, die <a href="LIZENZ-MUSIK.txt" target="_blank" rel="noopener">Musik</a> ist für sie komponiert.</p></section></div>`;
   },
 
   rezepte() {
@@ -256,14 +258,14 @@ let takt = 0;
 function starte(kurz) {
   const h = heute(), ids = kurz ? kurzIds(uebungenHeute()) : uebungenHeute();
   const v = vorgaben(kurz);
-  L = { ids, kurz: !!kurz, v, w: dran(), ort: h.ort, p: ablauf(ids, kurz, v), i: 0, rest: 10, aktiv: 0, geschafft: {} };
+  L = { ids, kurz: !!kurz, v, w: dran(), ort: h.ort, p: ablauf(ids, kurz, v), i: 0, rest: 10, seit: 0, mix: LOGS.length % REIHE.length, aktiv: 0, geschafft: {} };
   oeffne(); klang('satz');
 }
 function oeffne() {
-  tonStart(); wachHalten();
+  sitzung(musikAn()); tonStart(); wachHalten();
   player.dataset.ort = L.ort; player.className = '';
   player.innerHTML = `<div class="play">
-    <div class="ptop"><button class="ico" data-do="beenden" aria-label="Training beenden">${ico('zu')}</button><b></b><button class="ico" data-do="stumm"></button></div>
+    <div class="ptop"><button class="ico" data-do="beenden" aria-label="Training beenden">${ico('zu')}</button><b></b><button class="ico" data-do="musikfeld" aria-label="Musik wählen" aria-expanded="false">${ico('note')}</button><button class="ico" data-do="stumm"></button></div>
     <div class="bahn" aria-hidden="true">${bahn().map(() => '<i><b></b></i>').join('')}</div>
     <div class="buehne">${szene(L.ort, L.p[L.i].id, { leben: 1, ring: 1, box: 'training' })}</div>
     <div class="pname"><h2></h2><p id="tipp"></p></div>
@@ -278,7 +280,21 @@ function oeffne() {
 const bahn = () => L.p.reduce((a, q, i) => { const k = q.e === undefined ? -1 : q.e; (a[k + 1] ??= []).push(i); return a; }, []);
 function tonKnopf() {
   const b = player.querySelector('[data-do=stumm]');
-  b.innerHTML = ico(S.ton ? 'tonan' : 'tonaus'); b.setAttribute('aria-label', S.ton ? 'Ton ausschalten' : 'Ton einschalten');
+  b.innerHTML = ico(S.ton ? 'tonan' : 'tonaus'); b.setAttribute('aria-label', S.ton ? 'Signaltöne ausschalten' : 'Signaltöne einschalten');
+}
+// Musikwahl, unter Plan und im Training
+const musikWahl = () => `<div class="musikwahl"><div class="stile" role="group" aria-label="Musikstil">${[['mix', 'Mix'], ...Object.entries(STILE).map(([v, s]) => [v, s.name]), ['aus', 'Aus']].map(([v, n]) => `<button class="chip" data-do="musik" data-v="${v}" aria-pressed="${S.musik === v}"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>${n}</button>`).join('')}</div>
+  <div class="seg hell breit" role="group" aria-label="Lautstärke der Musik">${[['leise', 'Leise'], ['mittel', 'Mittel'], ['laut', 'Laut']].map(([v, n]) => `<button data-do="musiklaut" data-v="${v}" aria-pressed="${S.musiklaut === v}">${n}</button>`).join('')}</div></div>`;
+function musikKnoepfe() {
+  document.querySelectorAll('.musikwahl').forEach(w => w.classList.toggle('spielt', !!probe || !!plan));
+  document.querySelectorAll('[data-do=musik],[data-do=musiklaut]').forEach(b => b.setAttribute('aria-pressed', S[b.dataset.do] === b.dataset.v));
+}
+function musikfeld() {
+  const da = player.querySelector('.mfeld'), knopf = player.querySelector('[data-do=musikfeld]');
+  knopf.setAttribute('aria-expanded', !da);
+  if (da) return da.remove();
+  const e = document.createElement('div'); e.className = 'mfeld'; e.innerHTML = `<h2>Musik</h2>${musikWahl()}`;
+  player.querySelector('.play').append(e); musikKnoepfe(); huepf(e, { opacity: 0, transform: 'translateY(-10px)' });
 }
 function merke() { const { p, lauf, uhr, ...r } = L; schreib('fitness.lauf', { ...r, at: Date.now() }); }
 function fortsetzen() {
@@ -286,18 +302,22 @@ function fortsetzen() {
   if (!g) return zeichne();
   L = { ...g, v: g.v || { zeit: g.kurz || g.modus === 'zeit', arbeit: g.kurz ? 40 : g.arbeit, pause: g.kurz ? 20 : g.pause, saetze: 3 } };
   L.p = ablauf(L.ids, L.kurz, L.v);
+  L.seit ??= L.p[L.i].dauer ? Math.max(0, L.p[L.i].dauer - L.rest) : 0;
   oeffne();
 }
-function wechsle(r) {
+// sanft = der Timer ist abgelaufen: der Rest wandert mit, damit Uhr und Musik zusammenbleiben
+function wechsle(r, sanft) {
   const n = L.i + r;
   if (n < 0) return;
   if (n >= L.p.length) return fertig();
-  L.i = n; L.rest = L.p[n].dauer; L.halb = false; L.sek = null;
-  phase(true);
+  const d = L.p[n].dauer;
+  L.i = n; L.rest = d && sanft ? d + Math.min(0, L.rest) : d; L.seit = d ? d - L.rest : 0; L.halb = false; L.sek = null; L.trinkt = false;
+  phase(true, sanft);
 }
-function phase(neu) {
+function phase(neu, sanft) {
   const x = L.p[L.i], u = UEBUNGEN[x.id], ruhe = x.typ === 'pause' || x.typ === 'bereit', q = s => player.querySelector(s);
   player.classList.toggle('ruhe', ruhe);
+  plane(!sanft);
   if (neu) {
     klang(ruhe ? 'pause' : 'los');
     sag(x.typ === 'pause' ? (x.satz === 1 ? 'Pause. Danach ' + u.name : 'Pause') : x.typ === 'arbeit' && x.satz > 1 ? 'Los' : u.name);
@@ -307,19 +327,40 @@ function phase(neu) {
   bahn().forEach((b, i) => { player.querySelectorAll('.bahn b')[i].style.transform = `scaleX(${Math.max(0, Math.min(1, (L.i - b[0]) / b.length))})`; });
   q('.pinfo').innerHTML = x.typ === 'pause' ? stepper(x.id) + '<button class="btn zwei klein" data-do="mehr">+15 Sek.</button>'
     : x.typ === 'arbeit' ? `<span>${x.dauer ? gewichtText(x.id) || u.muskeln : 'Ziel: ' + wdhZiel(u) + (u.seite && !/Seite/.test(u.wdh) ? ' je Seite' : '')}</span>`
-    : x.typ === 'bereit' ? (S.ton ? '<span>Kein Ton? Prüfe den Lautlos-Schalter.</span>' : '') : `<span>${u.text || ''}</span>`;
-  const c = q('canvas');
-  if (c.dataset.id !== x.id) {
-    c.dataset.id = x.id; q('.szene').setAttribute('aria-label', u.name);
-    q('h2').textContent = u.name; huepf(q('.szene .vorn'), { opacity: 0, transform: 'translateX(28px)' }); huepf(q('h2'), { opacity: 0, transform: 'translateY(14px)' });
-  }
-  spiegeln();
+    : x.typ === 'bereit' ? (S.ton || musikAn() ? '<span>Kein Ton? Prüfe den Lautlos-Schalter.</span>' : '') : `<span>${u.text || ''}</span>`;
+  if (q('h2').textContent !== u.name) { q('h2').textContent = u.name; huepf(q('h2'), { opacity: 0, transform: 'translateY(14px)' }); }
+  film('trinken'); person();
   const naechste = L.p.slice(L.i).find(p => p.id !== x.id);
   if (naechste) film(naechste.id); // Bilder der nächsten Übung schon laden
-  q('h2').textContent = u.name; q('#tipp').textContent = tipp(x, u);
+  q('#tipp').textContent = tipp(x, u);
   const h = q('#haupt');
   h.dataset.do = x.dauer ? 'stopp' : 'satz'; h.textContent = x.dauer ? (L.lauf ? 'Pause' : 'Weiter') : 'Satz fertig';
   uhr();
+}
+// Was die Person gerade tut: üben; in der Pause eine neue Übung kurz vorzeigen, dann trinken und ausruhen; zuletzt bereitstehen
+function rolle(x) {
+  if (x.typ !== 'pause') return 'uebt';
+  if (L.rest <= 3) return 'steht';
+  if (x.satz === 1 && !L.trinkt && L.seit < zeigezeit(x)) return 'zeigt';
+  L.trinkt = true;
+  return 'trinkt';
+}
+// Bis zu drei ganze Wiederholungen, höchstens die halbe Pause
+function zeigezeit(x) {
+  const takt = taktstand(), eine = takt ? schlaegeProWdh(x.id, FILM[wer()][x.id][6], takt.sl) * takt.sl : TEMPO[x.id] || 3.1;
+  return eine * Math.max(1, Math.min(3, Math.floor(x.dauer * 0.5 / eine)));
+}
+function person() {
+  const x = L.p[L.i], r = rolle(x), c = player.querySelector('canvas'), id = r === 'trinkt' ? 'trinken' : x.id;
+  c.dataset.steht = r === 'steht' ? '1' : '';
+  if (c.dataset.id !== id) {
+    const neu = id !== 'trinken' && r !== 'steht'; // neue Übung kommt von der Seite, sonst nur weich überblenden
+    c.dataset.id = id;
+    player.querySelector('.szene').setAttribute('aria-label', r === 'trinkt' ? 'Pause: Person trinkt Wasser' : UEBUNGEN[id].name);
+    huepf(player.querySelector('.szene .vorn'), { opacity: 0, transform: neu ? 'translateX(28px)' : 'none' });
+  }
+  if (L.rolle !== r) { L.rolle = r; if (r === 'trinkt' || r === 'zeigt') $('#tipp').textContent = tipp(x, UEBUNGEN[x.id]); }
+  spiegeln();
 }
 // Bei Übungen je Seite zeigt die Person in der zweiten Hälfte die andere Seite
 function spiegeln() {
@@ -328,7 +369,7 @@ function spiegeln() {
 }
 function tipp(x, u) {
   if (x.typ === 'warm' || x.typ === 'bereit') return '';
-  if (x.typ === 'pause') return x.satz === 1 ? (u.band || u.muskeln) : `Satz ${x.satz} von ${x.von}`;
+  if (x.typ === 'pause') return rolle(x) === 'zeigt' ? 'So geht die neue Übung' : x.satz === 1 ? (u.band || u.muskeln) : `Satz ${x.satz} von ${x.von}. Trink einen Schluck!`;
   return L.halb ? 'Jetzt die andere Seite' : u.seite && x.dauer ? 'Erst eine Seite, zur Hälfte wechseln' : u.schritte[Math.min(x.satz, u.schritte.length - 1)];
 }
 function uhr() {
@@ -348,25 +389,27 @@ function tick() {
   if (!L.lauf) return;
   if (dt > 8) { L.lauf = false; phase(); toast('Pausiert, weil der Bildschirm aus war.'); return; }
   const x = L.p[L.i];
-  L.aktiv += dt;
+  L.aktiv += dt; L.seit += dt;
   if (!x.dauer) return;
   L.rest -= dt;
+  musikPruefen();
   if (x.typ === 'arbeit' && UEBUNGEN[x.id].seite && !L.halb && L.rest <= x.dauer / 2) {
     L.halb = true; spiegeln(); klang('seite'); sag('Seite wechseln'); $('#tipp').textContent = tipp(x, UEBUNGEN[x.id]); huepf($('#tipp'));
   }
-  if (L.rest <= 0) { if (x.typ === 'arbeit') L.geschafft[x.id] = (L.geschafft[x.id] || 0) + 1; return wechsle(1); }
+  if (L.rest <= 0) { if (x.typ === 'arbeit') L.geschafft[x.id] = (L.geschafft[x.id] || 0) + 1; return wechsle(1, true); }
+  person();
   const s = Math.ceil(L.rest);
   if (s !== L.sek) { L.sek = s; if (s <= 3) klang('zaehl'); }
   uhr();
 }
 function schliesse() {
-  clearInterval(takt); takt = 0; L = null;
+  clearInterval(takt); takt = 0; L = null; musikAus();
   try { wach?.release(); } catch { /* schon frei */ }
   try { window.speechSynthesis?.cancel(); } catch { /* keine Ansage */ }
   player.close(); zeichne();
 }
 function fertig() {
-  L.lauf = false; clearInterval(takt); takt = 0;
+  L.lauf = false; clearInterval(takt); takt = 0; musikAus(1.2);
   const ids = Object.keys(L.geschafft);
   L.gefuehl = Object.fromEntries(ids.map(i => [i, 'passt']));
   if (!ids.length) { schreib('fitness.lauf', null); toast('Kein Satz geschafft, deshalb nichts gespeichert.'); return schliesse(); }
@@ -450,14 +493,23 @@ const TU = {
   },
   zu: () => sheet.close(),
   // Player
-  stopp: () => { L.lauf = !L.lauf; L.uhr = Date.now(); tonStart(); $('#haupt').textContent = L.lauf ? 'Pause' : 'Weiter'; merke(); },
+  stopp: () => { L.lauf = !L.lauf; L.uhr = Date.now(); tonStart(); $('#haupt').textContent = L.lauf ? 'Pause' : 'Weiter'; merke(); plane(true); },
   satz: () => { const x = L.p[L.i]; L.geschafft[x.id] = (L.geschafft[x.id] || 0) + 1; tonStart(); wechsle(1); },
   vor: d => { L.lauf = true; wechsle(+d.r); },
-  mehr: () => { L.rest += 15; uhr(); },
-  stumm: () => { S.ton = !S.ton; sichern(); tonKnopf(); klang('satz'); },
+  mehr: () => { L.rest += 15; uhr(); person(); plane(true); },
+  stumm: () => { S.ton = !S.ton; sichern(); tonKnopf(); if (plan) plan.toene.gain.value = S.ton ? 1 : 0; klang('satz'); },
+  musikfeld,
+  musik: d => {
+    S.musik = d.v; sichern(); sitzung(musikAn());
+    if (L) { tonStart(); plane(true); return musikKnoepfe(); }
+    zeichne();
+    if (STILE[d.v]) hoerprobe(d.v, musikKnoepfe).then(musikKnoepfe); else probeAus();
+    musikKnoepfe();
+  },
+  musiklaut: d => { S.musiklaut = d.v; sichern(); musikLautstaerke(); musikKnoepfe(); },
   beenden: () => {
     if (player.querySelector('.decke')) return;
-    L.lauf = false; merke();
+    L.lauf = false; merke(); plane(true);
     const e = document.createElement('div'); e.className = 'decke';
     e.innerHTML = `<h2>Training beenden?</h2><button class="btn" data-do="zurueckins">Weiter trainieren</button><button class="btn zwei" data-do="abschluss">Beenden und speichern</button><button class="btn zwei" data-do="spaeter">Später fortsetzen</button><button class="btn zwei" data-do="verwerfen">Verwerfen</button>`;
     player.append(e); e.querySelector('button').focus();
@@ -473,6 +525,8 @@ const TU = {
 document.addEventListener('click', e => {
   if (e.target === sheet) return sheet.close();
   const b = e.target.closest('[data-do]');
+  if (L && audio && audio.state !== 'running') tonStart(); // nach Anruf oder Sperre weckt jeder Tipp den Ton
+  if (player.querySelector('.mfeld') && !e.target.closest('.mfeld') && b?.dataset.do !== 'musikfeld') musikfeld();
   if (b) TU[b.dataset.do]?.(b.dataset);
 });
 document.addEventListener('change', e => {
@@ -493,10 +547,11 @@ addEventListener('hashchange', () => geh(location.hash.slice(1)));
 let letzterZug = 0, lebenszeit = 0;
 function bewege(t) {
   requestAnimationFrame(bewege);
+  const takt = player.open ? taktstand() : null;
   if (!(L && player.open && !L.lauf)) lebenszeit += Math.min(t - letzterZug, 100) / 1000;
   letzterZug = t;
   const wo = player.open ? player : startEl.open ? startEl : sheet.open ? sheet : scrollY < innerHeight ? main : null;
-  for (const c of wo?.querySelectorAll('.vorn canvas') || []) male(c, lebenszeit, ruhig.matches);
+  for (const c of wo?.querySelectorAll('.vorn canvas') || []) male(c, lebenszeit, ruhig.matches, takt);
 }
 
 heute();

@@ -16,9 +16,11 @@ Deutsche Fitness-App: Trainingsplan mit Timer für Kettlebell (Gym) und Widersta
 | `app/start.js` | Persönlicher Start: fünf Fragen, die den Plan einstellen |
 | `app/fortschritt.js` | Gewichtskurven, Rekorde und Wochenstände aus den Trainings |
 | `app/filme.js` | Lage und Aufbau jeder Bildfolge, automatisch erzeugt |
-| `app/bilder/` | Räume (Gym und Zuhause, je vier Tageszeiten) und Bildfolgen aller Übungen für Mann und Frau; `-z1`, `-z2` sind Zwischenbilder für flüssige Bewegung |
+| `app/bilder/` | Räume (Gym und Zuhause, je vier Tageszeiten) und Bildfolgen aller Übungen und der Trinkpause für Mann und Frau; `-z1`, `-z2` sind Zwischenbilder für flüssige Bewegung |
 | `app/gerichte.js` | Eigene Zeichnungen der Gerichte |
 | `app/ton.js` | Signaltöne und Ansage, im Browser erzeugt |
+| `app/musik.js` | Trainingsmusik: plant die Abschnitte auf den Schlag genau zum Timer |
+| `app/musik/` | Vier eigene Stücke im 4/4-Takt: Hip-Hop (96), Pop (120), Electro (132), Metal (144 Schläge pro Minute) |
 | `app/speicher.js` | Speichern auf dem Gerät und, als Claude-Artifact, im eigenen Konto |
 | `app/app.js` | Ansichten, Timer, Einkaufsliste, Verlauf |
 | `app/stil.css` | Gestaltung, hell und dunkel |
@@ -28,3 +30,4 @@ Deutsche Fitness-App: Trainingsplan mit Timer für Kettlebell (Gym) und Widersta
 - Nährwerte sind aus Durchschnittswerten berechnet und gerundet.
 - Die Übungstexte sind eigene Zusammenfassungen. Vor einer Veröffentlichung sollte ein Trainer sie prüfen.
 - Die 3D-Personen stammen aus Microsoft Rocketbox (MIT-Lizenz, siehe `app/LIZENZ-ROCKETBOX.txt`). Bewegungen, Geräte und Räume sind eigene Arbeit, berechnet mit Blender.
+- Die Musik ist für diese App komponiert. Verwendete Instrumente und Lizenzen stehen in `app/LIZENZ-MUSIK.txt`. Damit sie geladen werden kann, muss die App über einen Webserver laufen; direkt als Datei geöffnet läuft alles außer der Musik.

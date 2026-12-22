@@ -6,7 +6,7 @@ const lies = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const schreib = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ohne Gerätespeicher weiter */ } };
 
 const START = {
-  at: 0, tage: { 1: 'gym', 3: 'home', 5: 'gym' }, modus: 'zeit', arbeit: 40, pause: 60, ton: true, stimme: false, wer: 'mann',
+  at: 0, tage: { 1: 'gym', 3: 'home', 5: 'gym' }, modus: 'zeit', arbeit: 40, pause: 60, ton: true, stimme: false, musik: 'mix', musiklaut: 'mittel', wer: 'mann',
   profil: null, spaeter: false, plan: { runde: 1, woche: 1, n: 0 }, veg: false, eiw: false, lakto: false, groesse: 1, personen: 1,
   gewicht: {}, leicht: {}, kauf: [], heute: {}, letztes: null, geloescht: []
 };
